@@ -35,6 +35,10 @@ C. Runtime speed: use identical artifact/checksum and settings wherever possible
 
 make_fixtures.py now generates the original two-page PDF, listing HTML and small PNG color patches, with CC0 provenance and SHA-256 in fixtures/reference.json. The local image-selection/copy/hash check passes. This is not live Kleinanzeigen access or photographic understanding. Audio, scanned PDFs, two-column layouts and meaningful vision fixtures are still pending. Do not substitute private chat attachments.
 
+Installed Docling has also converted PDF-01 on CPU and preserved the seven checked invoice/date/name strings. Table structure and reading order still need review. The measured 55.44 seconds includes initialization/downloads and is only a cold installation check. It is not comparable to warmed model latency. PNG decoding was verified separately with Pillow on the server.
+
+Manual review of 2026-10-11-synthetic-pdf-output.md found flattened headings/table and an image placeholder. Do not report PDF-01 as a complete quality pass. Improve the source fixture's true column/grid layout before publishing a table-accuracy comparison, then freeze new hashes.
+
 ## Reproducible run protocol
 
 - Capture live hardware, OS, driver, runtime versions, model artifact revision/hash, quantization, context size, prompt/template, thinking mode, sampling settings, concurrency and loaded services.

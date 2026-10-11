@@ -23,14 +23,26 @@ def fetch(repo, tag, name):
     if not digest or not digest.startswith('sha256:'):
         raise RuntimeError('Missing official asset SHA256: ' + name)
     archive = cache / name
-    subprocess.run(['curl', '-fsSL', '--retry', '3', '-C', '-', asset['browser_download_url'], '-o', str(archive)], check=True)
-    hasher = hashlib.sha256()
-    with archive.open('rb') as handle:
-        for block in iter(lambda: handle.read(8 * 1024 * 1024), b''):
-            hasher.update(block)
-    if hasher.hexdigest() != digest.split(':', 1)[1]:
+
+    def checksum():
+        hasher = hashlib.sha256()
+        with archive.open('rb') as handle:
+            for block in iter(lambda: handle.read(8 * 1024 * 1024), b''):
+                hasher.update(block)
+        return hasher.hexdigest()
+
+    expected = digest.split(':', 1)[1]
+    if not (archive.exists() and archive.stat().st_size == asset['size'] and checksum() == expected):
+        subprocess.run(['curl', '-fsSL', '--retry', '3', '-C', '-', asset['browser_download_url'], '-o', str(archive)], check=True)
+    actual = checksum()
+    if actual != expected:
         raise RuntimeError('Checksum mismatch: ' + name)
-    print(json.dumps({'asset': name, 'sha256': hasher.hexdigest(), 'verified': True}), flush=True)
+    record = {'repository': repo, 'tag': tag, 'asset': name, 'sha256': actual,
+              'url': asset['browser_download_url'], 'verified': True}
+    metadata = cache / 'verified-assets.jsonl'
+    with metadata.open('a') as handle:
+        handle.write(json.dumps(record) + '\n')
+    print(json.dumps(record), flush=True)
     return archive
 
 def unpack(archive, target):
@@ -69,6 +81,18 @@ if selected in ('all', 'llama'):
     llama_root = opt / 'llama-b11429-cuda12.8'
     unpack(fetch('ggml-org/llama.cpp', 'b11429', 'llama-b11429-bin-ubuntu-cuda-12.8-x64.tar.gz'), llama_root)
     unpack(fetch('ggml-org/llama.cpp', 'b11429', 'cudart-llama-b11429-bin-ubuntu-cuda-12.8-x64.tar.gz'), llama_root)
+    # The release uses a separate runtime directory. Expose only these bundled
+    # libraries beside the binaries ($ORIGIN); libcuda must come from the driver.
+    runtime = llama_root / 'cudart-llama-b11429-bin-ubuntu-cuda-12.8-x64'
+    binary_root = llama_root / 'llama-b11429'
+    for name in ('libcudart.so.12', 'libcublas.so.12', 'libcublasLt.so.12'):
+        source = (runtime / name).resolve(strict=True)
+        target = binary_root / name
+        if target.exists() or target.is_symlink():
+            if target.resolve() != source:
+                raise RuntimeError('Preserve existing CUDA library: ' + str(target))
+        else:
+            target.symlink_to(source)
     link('llama-server', llama_root)
     link('llama-bench', llama_root)
     print('LLAMA_INSTALL=' + str(llama_root), flush=True)

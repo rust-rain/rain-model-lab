@@ -28,10 +28,16 @@ Candidates: Qwen3.5 9B, Gemma 4 12B, gpt-oss 20B. These are not measured winners
 - 2026-10-11-benchmark-spec.md: workflow test design and scoring.
 - cases.json: ten synthetic model-only smoke cases.
 - runner.py: local Ollama smoke benchmark, not an end-to-end agent evaluator.
+- OPERATIONS.md: safe resume commands, GPU prerequisites and process limitations.
+- install_user_tools.py, install_libgomp.py, install_workflow_tools.sh: user-local installs.
+- make_fixtures.py and fixtures/: synthetic PDF/HTML/PNG inputs with reference hashes.
+- workflow_check.py: image retrieval and PDF conversion installation checks.
+- start_ollama.py and pull_models.py: loopback process and resumable weight downloads.
+- test_runner.py: evaluator unit tests.
 
 Repository location: https://github.com/rust-rain/rain-model-lab
 MateBook WSL checkout: /home/dev/code/rain-model-lab
-Planned server checkout: /home/lab/code/rain-model-lab
+Server checkout: /home/lab/code/rain-model-lab
 
 ## Boundaries
 

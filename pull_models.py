@@ -2,7 +2,9 @@
 """Stage candidate weights sequentially; does not load models or run inference."""
 import argparse
 import datetime as dt
+import fcntl
 import json
+import os
 from pathlib import Path
 import shutil
 import time
@@ -24,9 +26,14 @@ def main():
     parser.add_argument('--models', nargs='+', choices=DEFAULT, default=DEFAULT)
     args = parser.parse_args()
     STATE.mkdir(parents=True, exist_ok=True)
+    lock = (STATE / 'model-downloads.lock').open('a')
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        raise SystemExit('A model-download queue is already running; inspect its progress instead.')
     if shutil.disk_usage(Path.home()).free < 50 * 1024 ** 3:
         raise SystemExit('Less than 50 GiB free; inspect disk before staging models.')
-    status = {'state': 'running', 'requested': args.models, 'completed': [],
+    status = {'state': 'running', 'pid': os.getpid(), 'requested': args.models, 'completed': [],
               'errors': [], 'inference_run': False}
     save(status)
     for model in args.models:
