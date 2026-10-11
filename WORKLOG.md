@@ -21,3 +21,13 @@ Runtime release metadata resolved:
 These are selected download versions, not installed-state claims.
 
 No model inference, GPU timing or end-to-end benchmark has run yet.
+
+## 2026-10-11: repository and installation checkpoint
+
+Created rust-rain/rain-model-lab with PRIVATE visibility and pushed initial commit 835ec25 before installation. Local checkout is /home/dev/code/rain-model-lab. Server checkout is /home/lab/code/rain-model-lab, transferred with a Git bundle; GitHub credentials were not copied to the server.
+
+Benchmark evaluator verification: Python syntax check, fixture self-check and five unit tests pass locally; fixture self-check passes on the server. Tests cover malformed output, fenced JSON, incomplete streaming responses and cached prompt token accounting. No model-quality claims follow from these unit tests.
+
+uv 0.13.0 installed at /home/lab/.local/opt/uv-0.13.0 and linked at ~/.local/bin/uv. Official asset SHA256 verified: 1468ebd5a5541121837c5a2817b9972ba6090fa6caa3d142620850a47fb75154.
+
+Ollama/llama.cpp binary installation is in progress. Isolated Python 3.12 workflow environment installation is also in progress, selecting PyTorch from the CUDA 12.8 index before installing Docling, faster-whisper and yt-dlp. No successful installation is claimed until the version/import checks pass.

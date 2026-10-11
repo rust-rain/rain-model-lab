@@ -15,8 +15,8 @@ Last checkpoint: 2026-10-11. Status: server accessible; NVIDIA driver needs loca
 
 ## Next actions
 
-- [ ] Save and push this initial repository checkpoint before installation.
-- [ ] Verify draft runner syntax and fixture self-check.
+- [x] Save and push this initial repository checkpoint before installation.
+- [x] Verify runner syntax, five evaluator tests and fixture self-check locally; fixture self-check also passes on server.
 - [ ] Install user-local Ollama and llama.cpp with pinned versions and checksums.
 - [ ] Install isolated Python helper environments for transcription and PDF conversion.
 - [ ] Start Ollama on loopback and verify runtime, keeping CPU fallback explicitly labelled.

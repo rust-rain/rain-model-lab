@@ -62,7 +62,7 @@ Show per-domain quality and median latency with observed ranges for small sample
 
 runner.py uses Python's standard library and Ollama's local streaming API. It reads cases.json, runs one warm-up and measured repetitions, writes every outcome immediately to a timestamped JSONL file and prints a summary. It records first visible content time, wall time, completion reason and native timing counters. It does not run browsing, ASR, PDF conversion, GPU telemetry or a coding sandbox.
 
-The runner has not been executed or syntax-tested because this task's process runner is unavailable. Its first resume check is a Python syntax check and fixture self-check, followed by one real local model request. An included self-check validates dataset structure, not hardware or inference.
+The runner passes a Python syntax check, its fixture self-check and five evaluator unit tests on the MateBook. The fixture self-check also passes on the server. A real model request is still pending. These checks validate the evaluator and dataset structure, not hardware or inference quality.
 
 Example after installation:
 
