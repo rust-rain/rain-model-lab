@@ -1,0 +1,12 @@
+# Machine-local weights, dependencies and private inputs
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.pyc
+models/
+*.gguf
+*.safetensors
+private-data/
+results/
