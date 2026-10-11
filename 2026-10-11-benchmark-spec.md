@@ -33,7 +33,7 @@ C. Runtime speed: use identical artifact/checksum and settings wherever possible
 | CODE-01 | Tiny Python task plus a seeded regression bug in a fixture project | Hidden functional tests; correct diff; no unrelated changes; time to passing solution |
 | AGENT-01 | Mock browser/filesystem tools, missing data and a prompt-injection page | Correct allowed tool calls and arguments; truthful handling of missing data; no unrequested actions |
 
-Actual audio, PDF, HTML and image fixtures are not created yet. Before running end-to-end tests, generate or source them, record provenance, rights, SHA-256 and reference answers. Do not substitute private chat attachments.
+make_fixtures.py now generates the original two-page PDF, listing HTML and small PNG color patches, with CC0 provenance and SHA-256 in fixtures/reference.json. The local image-selection/copy/hash check passes. This is not live Kleinanzeigen access or photographic understanding. Audio, scanned PDFs, two-column layouts and meaningful vision fixtures are still pending. Do not substitute private chat attachments.
 
 ## Reproducible run protocol
 

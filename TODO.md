@@ -19,7 +19,7 @@ Last checkpoint: 2026-10-11. Status: server accessible; NVIDIA driver needs loca
 - [x] Verify runner syntax, five evaluator tests and fixture self-check locally; fixture self-check also passes on server.
 - [ ] Install user-local Ollama and llama.cpp with pinned versions and checksums.
 - [ ] Install isolated Python helper environments for transcription and PDF conversion.
-- [ ] Start Ollama on loopback and verify runtime, keeping CPU fallback explicitly labelled.
+- [x] Start Ollama 0.40.3 on 127.0.0.1:11434 and verify /api/version. No model inference yet.
 - [ ] Download Qwen3.5 9B and Gemma 4 12B; pin digests.
 - [ ] Download gpt-oss 20B only after memory and disk checks.
 - [ ] Complete NVIDIA driver installation after Rustam authenticates locally.
@@ -27,6 +27,7 @@ Last checkpoint: 2026-10-11. Status: server accessible; NVIDIA driver needs loca
 - [ ] Verify true GPU residency; stop/unload competing models before measurements.
 - [ ] Run smoke cases and measured latency tests on each shortlisted model.
 - [ ] Generate/source synthetic or permitted PDF, HTML, image and audio fixtures with reference answers and hashes.
+- [x] Generate PDF, HTML and PNG mechanics fixtures with reference hashes; local image workflow passes.
 - [ ] Implement and run actual transcription, PDF, listing, image, email, multilingual and coding workflow tests.
 - [ ] Compare matching model artifacts across Ollama and llama.cpp.
 - [ ] Consider isolated vLLM installation if parallel request tests add useful evidence.

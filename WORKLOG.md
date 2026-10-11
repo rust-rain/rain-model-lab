@@ -31,3 +31,7 @@ Benchmark evaluator verification: Python syntax check, fixture self-check and fi
 uv 0.13.0 installed at /home/lab/.local/opt/uv-0.13.0 and linked at ~/.local/bin/uv. Official asset SHA256 verified: 1468ebd5a5541121837c5a2817b9972ba6090fa6caa3d142620850a47fb75154.
 
 Ollama/llama.cpp binary installation is in progress. Isolated Python 3.12 workflow environment installation is also in progress, selecting PyTorch from the CUDA 12.8 index before installing Docling, faster-whisper and yt-dlp. No successful installation is claimed until the version/import checks pass.
+
+Ollama v0.40.3 subsequently installed successfully. Official Linux asset SHA256 verified: ce6f8b671a699bf1ebafb28d60dbbabf4f37b30b499145fa308a8ba72de021d6. Client version and local API /api/version both report 0.40.3. Started as a user process with loopback binding 127.0.0.1:11434, one parallel request and at most one loaded model. Models go to ~/models/ollama, outside Git. This is not a reboot-persistent service; user linger remains disabled. No inference yet.
+
+Generated six original fixture files plus their reference/hash manifest. The image workflow selected exactly car-a.png and car-b.png, excluded duplicate/logo/thumbnail links, copied the files and verified hashes locally. It tests a synthetic local gallery, not live Kleinanzeigen access or actual car-image understanding. A Docling content-preservation check is implemented but not yet run. Its initialization/download time is deliberately labelled cold plumbing time, not a GPU speed result.
