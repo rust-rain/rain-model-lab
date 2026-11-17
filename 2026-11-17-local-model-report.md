@@ -99,7 +99,7 @@ Vor dem Hauptbenchmark wurde `qwen3.8:27b` nach vollständigem Entladen aller an
 | **`gemma4:12b`** | `full_gpu` (`8730 MiB` = **`8,53 GiB`**) | `4319,68 MiB` (`4,22 GiB`) | `5,28 s` | **`0,50 s`** / `0,20 s` | **`91,59`** / `47,19` | `35/48` (`72,9 %`) | `38/48` (`79,2 %`) | **`9/9`** | **`12/12`** |
 | **`gpt-oss:20b`** | `full_gpu` (`12430 MiB` = **`12,14 GiB`**) | `2146,74 MiB` (`2,10 GiB`) | `6,72 s` | `1,35 s` / `1,01 s` | `67,13` / **`713,54`** | `36/48` (`75,0 %`) | `36/48` (`75,0 %`) | **`9/9`** | **`12/12`** |
 | **`qwen3.8:27b`** | `partial_gpu_offload` (`51/66` Layer; `14336 MiB` = **`14,00 GiB`**) | `7573,09 MiB` (`7,40 GiB`) | `8,84 s` (2k: `18,58 s`) | `1,88 s` / `0,47 s` | `21,31` / `14,54` | **`39/48`** (`81,2 %`) | **`42/48`** (`87,5 %`) | **`9/9`** | **`12/12`** |
-| **`qwen3.5:4b`** | `full_gpu` (`3796 MiB` = **`3,71 GiB`**) | `4106,22 MiB` (`4,01 GiB`) | `1,40 s` | **`0,39 s`** / `0,13 s` | `81,52` / `74,31` | `36/48` (`75,0 %`) | `36/48` (`75,0 %`) | **`9/9`** | **`12/12`** |
+| **`qwen3.5:4b`** | `full_gpu` (`3796 MiB` = **`3,71 GiB`**) | `4106,22 MiB` (`4,01 GiB`) | `6,66 s` | **`0,39 s`** / `0,13 s` | `81,52` / `74,31` | `36/48` (`75,0 %`) | `36/48` (`75,0 %`) | **`9/9`** | **`12/12`** |
 | **`qwen3.5:9b`** | `full_gpu` (`6388 MiB` = **`6,24 GiB`**) | `3492,89 MiB` (`3,41 GiB`) | `3,56 s` | `0,56 s` / `0,14 s` | `48,65` / `63,12` | `33/48` (`68,8 %`) | `36/48` (`75,0 %`) | **`9/9`** | `10/12` (`83,3 %`) |
 | **`deepseek-r1:8b`** *(unterbrochener Teillauf)* | `full_gpu` (`5,23 GB` Datei) | n. a. | `30,51 s` (Warmup bei 1024 Tok. abgeschnitten) | `16,71 s` (Rep 0) | ~`50,8` (inkl. `<think>`) | **Rep 0: `7/16`** (Gesamt erfasst: `11/24` aus `48` geplanten) | **Rep 0: `7/16`** (`11/24` erfasst) | `0/3` (1 Rep) | `3/6` (1 Rep) |
 
@@ -259,3 +259,7 @@ Der zuvor manuell über `start_ollama.py` gestartete Prozess (`PID 2267`) hatte 
    - Für `faster-whisper`: Kurze genehmigte menschliche Sprachaufnahmen in DE/EN/RU/UK gegen `large-v3` bzw. `large-v3-turbo` testen, bevor RU/UK-Transkription produktiv genutzt wird.
    - Für `Docling`: Zweispaltige/Tabellen-PDF-Fixtures mit echter Gitterstruktur ergänzen und Tabellen-Extraktionsoptionen prüfen.
 4. **Optionaler Nachtlauf für `gemma4:26b`:** Falls ein direkter Vergleich von `gemma4:26b` (`25,2B` MoE mit `3,8B` aktiven Parametern, ~`18,66 GB`) gegen `qwen3.8:27b` gewünscht ist, Download außerhalb einer zeitbegrenzten Sitzung (~`75 Min.` bei `4,3 MB/s`) einplanen und mit `eval_suite.py run` prüfen.
+
+## Ergänzung: Inferenzzeiten, Kontext und Modellvergleich
+
+Die [HTML-Erklärung](2026-11-17-local-inference-explained.html) trennt Runtime-Ladezeit, kalten Request, Prefill und Generierung und ergänzt den Vergleich Qwen 27B / gpt-oss 20B. Korrektur: Der Qwen-4B-Kern-Warmup dauerte laut `session.json` **6,66 s gesamt**, davon **3,09 s `load_duration`**; der bisherige Tabellenwert 1,40 s war diesem Lauf falsch zugeordnet. Die übrigen Messungen wurden nicht verändert. Kontext-Maxima aus `/api/show` sind in [inference-metadata.json](2026-11-17-inference-metadata.json) dokumentiert; getestet wurden weiterhin nur 4k im Kernvergleich.

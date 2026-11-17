@@ -1,0 +1,41 @@
+{
+  "date": "2026-11-17",
+  "source": "Ollama /api/show through authorized SSH; no model inference",
+  "context_metadata_tokens": {
+    "gemma4:12b": 262144,
+    "gpt-oss:20b": 131072,
+    "qwen3.8:27b": 262144,
+    "qwen3.5:4b": 262144,
+    "qwen3.5:9b": 262144,
+    "deepseek-r1:8b": 131072
+  },
+  "tested_core_num_ctx": 4096,
+  "usage_snapshot": {
+    "source": "OpenClaw sessions.usage",
+    "period": [
+      "2026-11-15",
+      "2026-11-17"
+    ],
+    "updatedAt": 1794929110221,
+    "scope": "Current accounts thread, includes setup and discussions, not exclusively benchmark project",
+    "totals": {
+      "input": 184740,
+      "output": 24781,
+      "cacheRead": 7580672,
+      "cacheWrite": 0,
+      "totalTokens": 7790193
+    },
+    "cacheStatus": {
+      "status": "refreshing",
+      "cachedFiles": 1,
+      "pendingFiles": 1,
+      "staleFiles": 1,
+      "refreshedAt": 1794929087557
+    },
+    "limitations": [
+      "Not a complete project invoice; Gemini CLI and local inference absent",
+      "Current active turn may not yet be recorded",
+      "Token totals are not subscription quota percentages or actual API charges"
+    ]
+  }
+}
