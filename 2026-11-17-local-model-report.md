@@ -253,7 +253,7 @@ Der zuvor manuell über `start_ollama.py` gestartete Prozess (`PID 2267`) hatte 
 
 ## 8. Offene Punkte und empfohlene nächste Schritte
 
-1. **Veröffentlichung & Git-Synchronisation durch Parent Adam:** Prüfen und Übernehmen der Änderungen aus `/home/agent/Desktop/code/rain-model-lab` über das authentifizierte Checkout auf dem Dell-Laptop (keine Gewichte, Geheimnisse oder Roh-Logs aus `results/` committen).
+1. **Git-Publikation erfolgt:** Parent Adam hat den geprüften Quellstand [`f4e6d69`](https://github.com/rust-rain/rain-model-lab/commit/f4e6d693d818c4a7480f5a122a1dc1c30ed49654) vom authentifizierten Dell-Checkout gepusht. Gewichte, Geheimnisse und Roh-Logs aus `results/` bleiben außerhalb von Git; die Server-Kopie wird ohne Zugangsdaten per Git-Bundle abgeglichen.
 2. **Vor produktiver Extraktion:** Aufgabenspezifische Herkunfts- und Fachprüfungen ergänzen. Der injizierte Wert kann selbst im Originaltext stehen; bloßes Vorkommen oder die Paarung Betrag/Währung ist kein Beweis für Richtigkeit. Alle LLM-Ergebnisse bleiben deshalb aktuell prüfpflichtige Entwürfe. Kritische Rechnungswerte müssen aus den richtigen Belegfeldern stammen und unabhängig geprüft werden.
 3. **Menschliche Sprach- und Layout-Fixtures vor Produktivfreigabe von ASR/PDF:**
    - Für `faster-whisper`: Kurze genehmigte menschliche Sprachaufnahmen in DE/EN/RU/UK gegen `large-v3` bzw. `large-v3-turbo` testen, bevor RU/UK-Transkription produktiv genutzt wird.

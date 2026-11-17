@@ -192,5 +192,13 @@
       "eval_suite.py": "57d6e3093f761692041542c7ac988ff08aa2a6900635afaa640dd6c921882871",
       "eval_dataset.jsonl": "bbdad8a5b165b3fcd34c4fcf93b54c78c7230205af0cfabd72f581ab2c3b6e35"
     }
+  },
+  "git_status_snapshot_phase": "Historical prepublication snapshot from Gemini worker; current source is published by parent.",
+  "parent_publication": {
+    "source_commit": "f4e6d693d818c4a7480f5a122a1dc1c30ed49654",
+    "source_commit_url": "https://github.com/rust-rain/rain-model-lab/commit/f4e6d693d818c4a7480f5a122a1dc1c30ed49654",
+    "push_verified": true,
+    "published_at": "2026-11-17T13:14:24.447298+00:00",
+    "credentials_copied_to_server": false
   }
 }

@@ -29,7 +29,7 @@ Last checkpoint: 2026-11-17. Local GPU evaluation, candidate benchmarks, ASR fix
 
 ## Next actions (human / parent review)
 
-- [ ] Parent Adam reviews changes in `/home/agent/Desktop/code/rain-model-lab` and publishes reviewed commits from the authenticated Dell checkout (keeping `/home/lab/code/rain-model-lab` clean until fast-forwarded by Git bundle).
+- [x] Parent Adam reviewed and published source commit `f4e6d69` from the authenticated Dell checkout. The original lab checkout remains preserved; the reviewed server working copy is reconciled via a credential-free Git bundle.
 - [ ] Improve synthetic PDF fixture layout/grid structure and evaluate Docling table-preservation settings before relying on automated PDF table extraction.
 - [ ] Collect short permitted human-speech clips in DE/EN/RU/UK and compare `faster-whisper` `small` vs `large-v3` / `turbo` before using local ASR for Russian/Ukrainian.
 - [ ] Optional: schedule an unhurried background pull of `gemma4:26b` (`18.66 GB`, ~75 min at `4.3 MB/s`) if a head-to-head MoE offload comparison against `qwen3.8:27b` is desired.
