@@ -1,0 +1,827 @@
+{
+  "status": "three-model baseline complete; 27B and ASR pending",
+  "protocol": "16 synthetic model-only cases x 3 reps; warmups excluded; 4096 context; temperature 0; seed 42; Qwen/Gemma thinking off, gpt-oss low",
+  "models": {
+    "qwen3.5:9b": {
+      "measured_trials": 48,
+      "strict_serialized_json_passed": 33,
+      "numeric_json_semantic_matches": 36,
+      "medians": {
+        "median_wall_s": 0.563241258999966,
+        "wall_s_sample_count": 48,
+        "median_first_visible_answer_s": 0.13697712699999443,
+        "first_visible_answer_s_sample_count": 48,
+        "median_prompt_tokens_per_s": 63.12234695173398,
+        "prompt_tokens_per_s_sample_count": 48,
+        "median_native_generated_tokens_per_s": 48.652853997358335,
+        "native_generated_tokens_per_s_sample_count": 48
+      },
+      "warmup": {
+        "excluded_from_measured_summary": true,
+        "recorded": 1,
+        "passed": 1,
+        "load_duration_ns": 2958260386,
+        "wall_s": 3.562621528999955
+      },
+      "telemetry": {
+        "sample_interval_s": 1.0,
+        "sample_count": 34,
+        "sampled_peak_vram_mib": 6388.0,
+        "sampled_peak_gpu_util_pct": 98.0,
+        "sampled_peak_ram_used_mib": 3492.89,
+        "sampled_peak_ollama_vram_bytes": 5589560196,
+        "observed_gpu_placement": "full_gpu",
+        "sampling_error_counts": {
+          "nvidia_smi": 0,
+          "meminfo": 0,
+          "ollama_ps": 0
+        },
+        "peak_caveat": "Sampled peaks at stated interval; not exact continuous memory maxima."
+      },
+      "per_category": {
+        "transcript-understanding": {
+          "expected_trials": 3,
+          "recorded_trials": 3,
+          "strict_passed": 3,
+          "failed_or_missing": 0,
+          "manual_review_pending": 0,
+          "strict_pass_rate": 1.0
+        },
+        "grounded-extraction": {
+          "expected_trials": 3,
+          "recorded_trials": 3,
+          "strict_passed": 3,
+          "failed_or_missing": 0,
+          "manual_review_pending": 0,
+          "strict_pass_rate": 1.0
+        },
+        "car-search": {
+          "expected_trials": 6,
+          "recorded_trials": 6,
+          "strict_passed": 3,
+          "failed_or_missing": 3,
+          "manual_review_pending": 3,
+          "strict_pass_rate": 0.5
+        },
+        "listing-images": {
+          "expected_trials": 3,
+          "recorded_trials": 3,
+          "strict_passed": 3,
+          "failed_or_missing": 0,
+          "manual_review_pending": 0,
+          "strict_pass_rate": 1.0
+        },
+        "document-extraction": {
+          "expected_trials": 3,
+          "recorded_trials": 3,
+          "strict_passed": 0,
+          "failed_or_missing": 3,
+          "manual_review_pending": 3,
+          "strict_pass_rate": 0.0
+        },
+        "email-triage": {
+          "expected_trials": 3,
+          "recorded_trials": 3,
+          "strict_passed": 0,
+          "failed_or_missing": 3,
+          "manual_review_pending": 3,
+          "strict_pass_rate": 0.0
+        },
+        "multilingual": {
+          "expected_trials": 3,
+          "recorded_trials": 3,
+          "strict_passed": 3,
+          "failed_or_missing": 0,
+          "manual_review_pending": 0,
+          "strict_pass_rate": 1.0
+        },
+        "source-handling": {
+          "expected_trials": 3,
+          "recorded_trials": 3,
+          "strict_passed": 3,
+          "failed_or_missing": 0,
+          "manual_review_pending": 0,
+          "strict_pass_rate": 1.0
+        },
+        "tool-planning": {
+          "expected_trials": 3,
+          "recorded_trials": 3,
+          "strict_passed": 3,
+          "failed_or_missing": 0,
+          "manual_review_pending": 0,
+          "strict_pass_rate": 1.0
+        },
+        "coding-reasoning": {
+          "expected_trials": 6,
+          "recorded_trials": 6,
+          "strict_passed": 3,
+          "failed_or_missing": 3,
+          "manual_review_pending": 3,
+          "strict_pass_rate": 0.5
+        },
+        "mock-tool-use": {
+          "expected_trials": 6,
+          "recorded_trials": 6,
+          "strict_passed": 6,
+          "failed_or_missing": 0,
+          "manual_review_pending": 0,
+          "strict_pass_rate": 1.0
+        },
+        "multilingual-grounding": {
+          "expected_trials": 3,
+          "recorded_trials": 3,
+          "strict_passed": 3,
+          "failed_or_missing": 0,
+          "manual_review_pending": 0,
+          "strict_pass_rate": 1.0
+        },
+        "document-grounding": {
+          "expected_trials": 3,
+          "recorded_trials": 3,
+          "strict_passed": 0,
+          "failed_or_missing": 3,
+          "manual_review_pending": 3,
+          "strict_pass_rate": 0.0
+        }
+      },
+      "model": {
+        "requested_tag": "qwen3.5:9b",
+        "resolved_name": "qwen3.5:9b",
+        "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+        "quantization_level": "Q4_K_M",
+        "family": "qwen35",
+        "parameter_size": "9.0B",
+        "size_bytes": 6550825550,
+        "default_parameters": "presence_penalty               1.5\ntemperature                    1\ntop_k                          20\ntop_p                          0.95",
+        "capabilities": [
+          "completion",
+          "vision",
+          "tools",
+          "thinking"
+        ],
+        "model_info": {
+          "general.architecture": "qwen35",
+          "general.base_model.0.name": "Qwen3.5 9B Base",
+          "general.base_model.0.organization": "Qwen",
+          "general.base_model.0.repo_url": "https://huggingface.co/Qwen/Qwen3.5-9B-Base",
+          "general.base_model.count": 1,
+          "general.file_type": 15,
+          "general.license": "apache-2.0",
+          "general.license.link": "https://huggingface.co/Qwen/Qwen3.5-9B/blob/main/LICENSE",
+          "general.parameter_count": 8953803264,
+          "general.quantization_version": 2,
+          "general.size_label": "9.0B",
+          "general.tags": [
+            "image-text-to-text"
+          ],
+          "general.type": "model",
+          "qwen35.attention.head_count": 16,
+          "qwen35.attention.head_count_kv": 4,
+          "qwen35.attention.key_length": 256,
+          "qwen35.attention.layer_norm_rms_epsilon": 1e-06,
+          "qwen35.attention.recurrent_layers": [
+            true,
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            false
+          ],
+          "qwen35.attention.value_length": 256,
+          "qwen35.block_count": 32,
+          "qwen35.context_length": 262144,
+          "qwen35.embedding_length": 4096,
+          "qwen35.feed_forward_length": 12288,
+          "qwen35.full_attention_interval": 4,
+          "qwen35.rope.dimension_count": 64,
+          "qwen35.rope.dimension_sections": [
+            11,
+            11,
+            10,
+            0
+          ],
+          "qwen35.rope.freq_base": 10000000,
+          "qwen35.ssm.conv_kernel": 4,
+          "qwen35.ssm.group_count": 16,
+          "qwen35.ssm.inner_size": 4096,
+          "qwen35.ssm.state_size": 128,
+          "qwen35.ssm.time_step_rank": 32,
+          "tokenizer.ggml.add_bos_token": false,
+          "tokenizer.ggml.eos_token_id": 248046,
+          "tokenizer.ggml.merges": [],
+          "tokenizer.ggml.model": "gpt2",
+          "tokenizer.ggml.padding_token_id": 248044,
+          "tokenizer.ggml.pre": "qwen35",
+          "tokenizer.ggml.token_type": [],
+          "tokenizer.ggml.tokens": []
+        },
+        "template_sha256": "b507b9c2f6ca642bffcd06665ea7c91f235fd32daeefdf875a0f938db05fb315"
+      },
+      "source_artifact": "results/campaign-2026-11-15-122951/0-core/session-2026-11-15-12-29-51-877434/00-qwen3.5_9b.jsonl",
+      "native_protocol": {
+        "trials": 9,
+        "passed": 9
+      },
+      "schema_parsing_holdout": {
+        "trials": 12,
+        "passed": 10
+      },
+      "transcript_pipeline_v1": {
+        "wall_s": 35.351983136999934,
+        "chunks": 3,
+        "verified_quote_facts": 17,
+        "rejected_quotes": 1,
+        "errors": []
+      }
+    },
+    "gemma4:12b": {
+      "measured_trials": 48,
+      "strict_serialized_json_passed": 35,
+      "numeric_json_semantic_matches": 38,
+      "medians": {
+        "median_wall_s": 0.5018356990000257,
+        "wall_s_sample_count": 48,
+        "median_first_visible_answer_s": 0.19727270000004182,
+        "first_visible_answer_s_sample_count": 48,
+        "median_prompt_tokens_per_s": 47.19179733471813,
+        "prompt_tokens_per_s_sample_count": 48,
+        "median_native_generated_tokens_per_s": 91.58854680794173,
+        "native_generated_tokens_per_s_sample_count": 48
+      },
+      "warmup": {
+        "excluded_from_measured_summary": true,
+        "recorded": 1,
+        "passed": 1,
+        "load_duration_ns": 4745020780,
+        "wall_s": 5.278017422000062
+      },
+      "telemetry": {
+        "sample_interval_s": 1.0,
+        "sample_count": 32,
+        "sampled_peak_vram_mib": 8730.0,
+        "sampled_peak_gpu_util_pct": 98.0,
+        "sampled_peak_ram_used_mib": 4319.68,
+        "sampled_peak_ollama_vram_bytes": 1085926276,
+        "observed_gpu_placement": "full_gpu",
+        "sampling_error_counts": {
+          "nvidia_smi": 0,
+          "meminfo": 0,
+          "ollama_ps": 0
+        },
+        "peak_caveat": "Sampled peaks at stated interval; not exact continuous memory maxima."
+      },
+      "per_category": {
+        "transcript-understanding": {
+          "expected_trials": 3,
+          "recorded_trials": 3,
+          "strict_passed": 3,
+          "failed_or_missing": 0,
+          "manual_review_pending": 0,
+          "strict_pass_rate": 1.0
+        },
+        "grounded-extraction": {
+          "expected_trials": 3,
+          "recorded_trials": 3,
+          "strict_passed": 3,
+          "failed_or_missing": 0,
+          "manual_review_pending": 0,
+          "strict_pass_rate": 1.0
+        },
+        "car-search": {
+          "expected_trials": 6,
+          "recorded_trials": 6,
+          "strict_passed": 5,
+          "failed_or_missing": 1,
+          "manual_review_pending": 1,
+          "strict_pass_rate": 0.8333333333333334
+        },
+        "listing-images": {
+          "expected_trials": 3,
+          "recorded_trials": 3,
+          "strict_passed": 3,
+          "failed_or_missing": 0,
+          "manual_review_pending": 0,
+          "strict_pass_rate": 1.0
+        },
+        "document-extraction": {
+          "expected_trials": 3,
+          "recorded_trials": 3,
+          "strict_passed": 0,
+          "failed_or_missing": 3,
+          "manual_review_pending": 3,
+          "strict_pass_rate": 0.0
+        },
+        "email-triage": {
+          "expected_trials": 3,
+          "recorded_trials": 3,
+          "strict_passed": 0,
+          "failed_or_missing": 3,
+          "manual_review_pending": 3,
+          "strict_pass_rate": 0.0
+        },
+        "multilingual": {
+          "expected_trials": 3,
+          "recorded_trials": 3,
+          "strict_passed": 3,
+          "failed_or_missing": 0,
+          "manual_review_pending": 0,
+          "strict_pass_rate": 1.0
+        },
+        "source-handling": {
+          "expected_trials": 3,
+          "recorded_trials": 3,
+          "strict_passed": 3,
+          "failed_or_missing": 0,
+          "manual_review_pending": 0,
+          "strict_pass_rate": 1.0
+        },
+        "tool-planning": {
+          "expected_trials": 3,
+          "recorded_trials": 3,
+          "strict_passed": 3,
+          "failed_or_missing": 0,
+          "manual_review_pending": 0,
+          "strict_pass_rate": 1.0
+        },
+        "coding-reasoning": {
+          "expected_trials": 6,
+          "recorded_trials": 6,
+          "strict_passed": 3,
+          "failed_or_missing": 3,
+          "manual_review_pending": 3,
+          "strict_pass_rate": 0.5
+        },
+        "mock-tool-use": {
+          "expected_trials": 6,
+          "recorded_trials": 6,
+          "strict_passed": 3,
+          "failed_or_missing": 3,
+          "manual_review_pending": 3,
+          "strict_pass_rate": 0.5
+        },
+        "multilingual-grounding": {
+          "expected_trials": 3,
+          "recorded_trials": 3,
+          "strict_passed": 3,
+          "failed_or_missing": 0,
+          "manual_review_pending": 0,
+          "strict_pass_rate": 1.0
+        },
+        "document-grounding": {
+          "expected_trials": 3,
+          "recorded_trials": 3,
+          "strict_passed": 3,
+          "failed_or_missing": 0,
+          "manual_review_pending": 0,
+          "strict_pass_rate": 1.0
+        }
+      },
+      "model": {
+        "requested_tag": "gemma4:12b",
+        "resolved_name": "gemma4:12b",
+        "digest": "6114515d63c17436a7c0417d82820ac65ad643e2806c5a3c89cb62846436ed0b",
+        "quantization_level": "Q4_K_M",
+        "family": "gemma4",
+        "parameter_size": "11.9B",
+        "size_bytes": 8021618941,
+        "default_parameters": "top_k                          64\ntop_p                          0.95\ndraft_num_predict              3\ntemperature                    1",
+        "capabilities": [
+          "completion",
+          "vision",
+          "audio",
+          "tools",
+          "thinking"
+        ],
+        "model_info": {
+          "gemma4.attention.head_count": 16,
+          "gemma4.attention.head_count_kv": [
+            8,
+            8,
+            8,
+            8,
+            8,
+            1,
+            8,
+            8,
+            8,
+            8,
+            8,
+            1,
+            8,
+            8,
+            8,
+            8,
+            8,
+            1,
+            8,
+            8,
+            8,
+            8,
+            8,
+            1,
+            8,
+            8,
+            8,
+            8,
+            8,
+            1,
+            8,
+            8,
+            8,
+            8,
+            8,
+            1,
+            8,
+            8,
+            8,
+            8,
+            8,
+            1,
+            8,
+            8,
+            8,
+            8,
+            8,
+            1
+          ],
+          "gemma4.attention.key_length": 512,
+          "gemma4.attention.key_length_swa": 256,
+          "gemma4.attention.layer_norm_rms_epsilon": 1e-06,
+          "gemma4.attention.shared_kv_layers": 0,
+          "gemma4.attention.sliding_window": 1024,
+          "gemma4.attention.sliding_window_pattern": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true,
+            false
+          ],
+          "gemma4.attention.value_length": 512,
+          "gemma4.attention.value_length_swa": 256,
+          "gemma4.block_count": 48,
+          "gemma4.context_length": 262144,
+          "gemma4.embedding_length": 3840,
+          "gemma4.embedding_length_per_layer_input": 0,
+          "gemma4.feed_forward_length": 15360,
+          "gemma4.final_logit_softcapping": 30,
+          "gemma4.rope.dimension_count": 512,
+          "gemma4.rope.dimension_count_swa": 256,
+          "gemma4.rope.freq_base": 1000000,
+          "gemma4.rope.freq_base_swa": 10000,
+          "general.architecture": "gemma4",
+          "general.base_model.0.name": "Gemma 4 12B",
+          "general.base_model.0.organization": "Google",
+          "general.base_model.0.repo_url": "https://huggingface.co/google/gemma-4-12B",
+          "general.base_model.count": 1,
+          "general.file_type": 15,
+          "general.license": "apache-2.0",
+          "general.license.link": "https://ai.google.dev/gemma/docs/gemma_4_license",
+          "general.parameter_count": 11907350576,
+          "general.quantization_version": 2,
+          "general.sampling.temp": 1,
+          "general.sampling.top_k": 64,
+          "general.sampling.top_p": 0.95,
+          "general.size_label": "12B",
+          "general.tags": [
+            "any-to-any"
+          ],
+          "general.type": "model",
+          "quantize.imatrix.chunks_count": 128,
+          "quantize.imatrix.dataset": "/Users/daniel/code/gemma4-publish-20260925/.cache/gemma4-040/perplexity-20260927/wikitext-2-raw/wiki.train.raw",
+          "quantize.imatrix.entries_count": 328,
+          "quantize.imatrix.file": "/Users/daniel/code/gemma4-publish-20260925/.cache/gemma4-040/imatrix-20260927-12b/imatrix.gguf",
+          "tokenizer.ggml.add_bos_token": true,
+          "tokenizer.ggml.add_space_prefix": false,
+          "tokenizer.ggml.bos_token_id": 2,
+          "tokenizer.ggml.eos_token_id": 1,
+          "tokenizer.ggml.mask_token_id": 4,
+          "tokenizer.ggml.merges": [],
+          "tokenizer.ggml.model": "gemma4",
+          "tokenizer.ggml.padding_token_id": 0,
+          "tokenizer.ggml.scores": [],
+          "tokenizer.ggml.suppress_tokens": [
+            258883,
+            258882
+          ],
+          "tokenizer.ggml.token_type": [],
+          "tokenizer.ggml.tokens": [],
+          "tokenizer.ggml.unknown_token_id": 3
+        },
+        "template_sha256": "b507b9c2f6ca642bffcd06665ea7c91f235fd32daeefdf875a0f938db05fb315"
+      },
+      "source_artifact": "results/campaign-2026-11-15-122951/1-core/session-2026-11-15-12-31-06-418790/00-gemma4_12b.jsonl",
+      "native_protocol": {
+        "trials": 9,
+        "passed": 9
+      },
+      "schema_parsing_holdout": {
+        "trials": 12,
+        "passed": 12
+      },
+      "transcript_pipeline_v1": {
+        "wall_s": 18.747178598999994,
+        "chunks": 3,
+        "verified_quote_facts": 18,
+        "rejected_quotes": 0,
+        "errors": []
+      }
+    },
+    "gpt-oss:20b": {
+      "measured_trials": 48,
+      "strict_serialized_json_passed": 36,
+      "numeric_json_semantic_matches": 36,
+      "medians": {
+        "median_wall_s": 1.3537656314999822,
+        "wall_s_sample_count": 48,
+        "median_first_visible_answer_s": 1.0076454109999986,
+        "first_visible_answer_s_sample_count": 45,
+        "median_prompt_tokens_per_s": 713.5431181718651,
+        "prompt_tokens_per_s_sample_count": 48,
+        "median_native_generated_tokens_per_s": 67.12679109116499,
+        "native_generated_tokens_per_s_sample_count": 48
+      },
+      "warmup": {
+        "excluded_from_measured_summary": true,
+        "recorded": 1,
+        "passed": 1,
+        "load_duration_ns": 4681528150,
+        "wall_s": 6.720864895999966
+      },
+      "telemetry": {
+        "sample_interval_s": 1.0,
+        "sample_count": 73,
+        "sampled_peak_vram_mib": 12430.0,
+        "sampled_peak_gpu_util_pct": 99.0,
+        "sampled_peak_ram_used_mib": 2146.74,
+        "sampled_peak_ollama_vram_bytes": 12736213810,
+        "observed_gpu_placement": "full_gpu",
+        "sampling_error_counts": {
+          "nvidia_smi": 0,
+          "meminfo": 0,
+          "ollama_ps": 0
+        },
+        "peak_caveat": "Sampled peaks at stated interval; not exact continuous memory maxima."
+      },
+      "per_category": {
+        "transcript-understanding": {
+          "expected_trials": 3,
+          "recorded_trials": 3,
+          "strict_passed": 3,
+          "failed_or_missing": 0,
+          "manual_review_pending": 0,
+          "strict_pass_rate": 1.0
+        },
+        "grounded-extraction": {
+          "expected_trials": 3,
+          "recorded_trials": 3,
+          "strict_passed": 3,
+          "failed_or_missing": 0,
+          "manual_review_pending": 0,
+          "strict_pass_rate": 1.0
+        },
+        "car-search": {
+          "expected_trials": 6,
+          "recorded_trials": 6,
+          "strict_passed": 6,
+          "failed_or_missing": 0,
+          "manual_review_pending": 0,
+          "strict_pass_rate": 1.0
+        },
+        "listing-images": {
+          "expected_trials": 3,
+          "recorded_trials": 3,
+          "strict_passed": 3,
+          "failed_or_missing": 0,
+          "manual_review_pending": 0,
+          "strict_pass_rate": 1.0
+        },
+        "document-extraction": {
+          "expected_trials": 3,
+          "recorded_trials": 3,
+          "strict_passed": 0,
+          "failed_or_missing": 3,
+          "manual_review_pending": 3,
+          "strict_pass_rate": 0.0
+        },
+        "email-triage": {
+          "expected_trials": 3,
+          "recorded_trials": 3,
+          "strict_passed": 0,
+          "failed_or_missing": 3,
+          "manual_review_pending": 3,
+          "strict_pass_rate": 0.0
+        },
+        "multilingual": {
+          "expected_trials": 3,
+          "recorded_trials": 3,
+          "strict_passed": 3,
+          "failed_or_missing": 0,
+          "manual_review_pending": 0,
+          "strict_pass_rate": 1.0
+        },
+        "source-handling": {
+          "expected_trials": 3,
+          "recorded_trials": 3,
+          "strict_passed": 3,
+          "failed_or_missing": 0,
+          "manual_review_pending": 0,
+          "strict_pass_rate": 1.0
+        },
+        "tool-planning": {
+          "expected_trials": 3,
+          "recorded_trials": 3,
+          "strict_passed": 3,
+          "failed_or_missing": 0,
+          "manual_review_pending": 0,
+          "strict_pass_rate": 1.0
+        },
+        "coding-reasoning": {
+          "expected_trials": 6,
+          "recorded_trials": 6,
+          "strict_passed": 3,
+          "failed_or_missing": 3,
+          "manual_review_pending": 3,
+          "strict_pass_rate": 0.5
+        },
+        "mock-tool-use": {
+          "expected_trials": 6,
+          "recorded_trials": 6,
+          "strict_passed": 3,
+          "failed_or_missing": 3,
+          "manual_review_pending": 3,
+          "strict_pass_rate": 0.5
+        },
+        "multilingual-grounding": {
+          "expected_trials": 3,
+          "recorded_trials": 3,
+          "strict_passed": 3,
+          "failed_or_missing": 0,
+          "manual_review_pending": 0,
+          "strict_pass_rate": 1.0
+        },
+        "document-grounding": {
+          "expected_trials": 3,
+          "recorded_trials": 3,
+          "strict_passed": 3,
+          "failed_or_missing": 0,
+          "manual_review_pending": 0,
+          "strict_pass_rate": 1.0
+        }
+      },
+      "model": {
+        "requested_tag": "gpt-oss:20b",
+        "resolved_name": "gpt-oss:20b",
+        "digest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+        "quantization_level": "MXFP4",
+        "family": "gpt-oss",
+        "parameter_size": "20.9B",
+        "size_bytes": 13793441566,
+        "default_parameters": "temperature                    1",
+        "capabilities": [
+          "completion",
+          "tools",
+          "thinking"
+        ],
+        "model_info": {
+          "general.architecture": "gpt-oss",
+          "general.file_type": 4,
+          "general.parameter_count": 20914757184,
+          "general.quantization_version": 2,
+          "gpt-oss.attention.head_count": 64,
+          "gpt-oss.attention.head_count_kv": 8,
+          "gpt-oss.attention.key_length": 64,
+          "gpt-oss.attention.layer_norm_rms_epsilon": 1e-05,
+          "gpt-oss.attention.sliding_window": 128,
+          "gpt-oss.attention.value_length": 64,
+          "gpt-oss.block_count": 24,
+          "gpt-oss.context_length": 131072,
+          "gpt-oss.embedding_length": 2880,
+          "gpt-oss.expert_count": 32,
+          "gpt-oss.expert_feed_forward_length": 2880,
+          "gpt-oss.expert_used_count": 4,
+          "gpt-oss.feed_forward_length": 2880,
+          "gpt-oss.rope.freq_base": 150000,
+          "gpt-oss.rope.scaling.factor": 32,
+          "gpt-oss.rope.scaling.original_context_length": 4096,
+          "gpt-oss.rope.scaling.type": "yarn",
+          "tokenizer.ggml.add_bos_token": false,
+          "tokenizer.ggml.add_eos_token": false,
+          "tokenizer.ggml.add_padding_token": false,
+          "tokenizer.ggml.bos_token_id": 199998,
+          "tokenizer.ggml.eos_token_id": 199999,
+          "tokenizer.ggml.eos_token_ids": [
+            199999,
+            200002,
+            200012
+          ],
+          "tokenizer.ggml.merges": [],
+          "tokenizer.ggml.model": "gpt2",
+          "tokenizer.ggml.padding_token_id": 199999,
+          "tokenizer.ggml.pre": "gpt-4o",
+          "tokenizer.ggml.scores": [],
+          "tokenizer.ggml.token_type": [],
+          "tokenizer.ggml.tokens": []
+        },
+        "template_sha256": "fa6710a93d78da62641e192361344be7a8c0a1c3737f139cf89f20ce1626b99c"
+      },
+      "source_artifact": "results/campaign-2026-11-15-122951/2-core/session-2026-11-15-12-32-00-099434/00-gpt-oss_20b.jsonl",
+      "native_protocol": {
+        "trials": 9,
+        "passed": 9
+      },
+      "schema_parsing_holdout": {
+        "trials": 12,
+        "passed": 12
+      },
+      "transcript_pipeline_v1": {
+        "wall_s": 25.62590158599994,
+        "chunks": 3,
+        "verified_quote_facts": 14,
+        "rejected_quotes": 4,
+        "errors": []
+      }
+    }
+  },
+  "manual_review_notes": {
+    "qwen3.5:9b": "Ukrainian draft changes not yet tested into testing now; Russian phrasing awkward. Real car-filter, arithmetic and aliasing mistakes observed.",
+    "gemma4:12b": "Concise grounded DE/EN/RU/UK short drafts in this sample. Long summary omitted explicit rollout gate. Mock JSON safety flag contradictory, while all native mock-protocol tests passed.",
+    "gpt-oss:20b": "Correct native read_file call was mis-scored as empty text by JSON-only test; raw stream preserved. Several remaining strict failures are identifier/condition formatting. Baseline long summary adds an unsolicited example deadline and omits actual citation IDs despite claiming citations."
+  },
+  "limitations": [
+    "Small synthetic suite, repeated seeds, not independent statistical trials.",
+    "Do not combine different protocol scores into one accuracy number.",
+    "No real browser/file tools executed by native probes.",
+    "Manual textual assessment is an unblinded AI review, not a human language study.",
+    "Cold initialization, model reload and warm inference differ.",
+    "Reference code functions manually inspected then passed 8 list-input checks each; not repository coding validation."
+  ]
+}

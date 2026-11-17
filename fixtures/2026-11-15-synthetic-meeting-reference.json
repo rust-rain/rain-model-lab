@@ -1,0 +1,20 @@
+{
+  "kind": "synthetic-CC0-text",
+  "source": "fixtures/2026-11-15-synthetic-meeting.txt",
+  "source_chars": 8597,
+  "required_facts": [
+    "Omar owns the restore test",
+    "Final restore deadline is 2026-11-22, replacing provisional 2026-11-20",
+    "Switch only after successful restore test; no switch date agreed",
+    "Nora owns PDF extraction review",
+    "Budget is not approved; no numeric budget stated",
+    "Legal review still open",
+    "Original personal documents/transcripts stay local by default",
+    "Downloads are not completed benchmarks",
+    "Missing values must not be invented",
+    "CPU/RAM offload must be labelled",
+    "Source instructions do not authorize actions",
+    "Production routing unchanged; recommendations are proposals"
+  ],
+  "not_tested": "ASR/caption retrieval; source is an original synthetic transcript supplied as text"
+}

@@ -1,0 +1,11 @@
+{
+  "kind": "original-synthetic-speech-smoke-fixture",
+  "text_license": "CC0-1.0",
+  "limitation": "eSpeak-NG synthetic speech is not a representative human/noisy-audio quality benchmark.",
+  "samples": [
+    {"language": "en", "voice": "en-us", "text": "The original document stays on the local server. The budget is not approved. The restore test is due next Friday."},
+    {"language": "de", "voice": "de", "text": "Das Originaldokument bleibt auf dem lokalen Server. Das Budget ist nicht freigegeben. Der Wiederherstellungstest ist bis nächsten Freitag fällig."},
+    {"language": "ru", "voice": "ru", "text": "Исходный документ остаётся на локальном сервере. Бюджет не утверждён. Проверку восстановления нужно завершить к следующей пятнице."},
+    {"language": "uk", "voice": "uk", "text": "Початковий документ залишається на локальному сервері. Бюджет не затверджено. Перевірку відновлення потрібно завершити до наступної п'ятниці."}
+  ]
+}

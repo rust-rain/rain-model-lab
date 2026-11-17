@@ -1,0 +1,18 @@
+{
+  "completed_by": "parent Adam during candidate downloads",
+  "script": "asr_probe.py",
+  "fix": "Decode synthetic PCM16 WAV with wave/numpy and resample_poly to 16kHz, pass ndarray to faster-whisper; bypasses incompatible av.open metadata_errors without dependency mutation.",
+  "evidence": "results/2026-11-17-asr-parent-result.json",
+  "completed_samples": 4,
+  "device": "cuda",
+  "compute_type": "int8_float16",
+  "WER": {
+    "en": 0,
+    "de": 0.2631578947,
+    "ru": 0.9375,
+    "uk": 0.625
+  },
+  "conclusion": "Pipeline works; large errors for artificial eSpeak RU/UK mean no multilingual quality release. WER counts compound splitting too. Need human audio representative eval; do not infer human speech quality from eSpeak.",
+  "previous_failure_preserved": true,
+  "library_versions_unchanged": true
+}

@@ -33,6 +33,23 @@ def parse_answer(answer):
     return json.loads(text)
 
 
+def semantic_json_equal(actual, expected):
+    """JSON-value equality; numbers may vary in representation, booleans may not."""
+    if isinstance(actual, bool) or isinstance(expected, bool):
+        return type(actual) is type(expected) and actual == expected
+    if isinstance(actual, (int, float)) and isinstance(expected, (int, float)):
+        return actual == expected
+    if type(actual) is not type(expected):
+        return False
+    if isinstance(actual, dict):
+        return actual.keys() == expected.keys() and all(
+            semantic_json_equal(actual[key], expected[key]) for key in actual)
+    if isinstance(actual, list):
+        return len(actual) == len(expected) and all(
+            semantic_json_equal(left, right) for left, right in zip(actual, expected))
+    return actual == expected
+
+
 def request_model(args, system, prompt):
     payload = {
         "model": args.model,
@@ -50,15 +67,19 @@ def request_model(args, system, prompt):
         args.url.rstrip("/") + "/api/chat",
         data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST")
     start = time.perf_counter()
-    first_content_s, answer, final = None, [], None
+    first_content_s, answer, final, tool_calls = None, [], None, []
     with urllib.request.urlopen(request, timeout=args.timeout) as response:
         for raw in response:
             if not raw.strip():
                 continue
             event = json.loads(raw)
+            sink = getattr(args, 'event_sink', None)
+            if sink is not None:
+                sink(event, time.perf_counter() - start)
             if event.get("error"):
                 raise RuntimeError(event["error"])
             content = event.get("message", {}).get("content", "")
+            tool_calls.extend(event.get('message', {}).get('tool_calls') or [])
             if content:
                 if first_content_s is None:
                     first_content_s = time.perf_counter() - start
@@ -70,6 +91,7 @@ def request_model(args, system, prompt):
     result = {
         "answer": "".join(answer), "wall_s": time.perf_counter() - start,
         "first_visible_answer_s": first_content_s, "done_reason": final.get("done_reason"),
+        'tool_calls': tool_calls,
     }
     for field in ("total_duration", "load_duration", "prompt_eval_count",
                   "prompt_eval_duration", "prompt_eval_cached_count", "eval_count", "eval_duration"):
@@ -122,7 +144,10 @@ def main():
         "warning": "Smoke tests only; capture model digest, GPU telemetry and runtime versions separately.",
     }
     measured = []
-    with output.open("x", encoding="utf-8") as handle:
+    raw_output = output.with_suffix('.events.jsonl')
+    metadata['raw_events_path'] = str(raw_output)
+    metadata['timeout_kind'] = 'socket timeout; use benchmark_session.py for model wall-clock cap'
+    with output.open("x", encoding="utf-8") as handle, raw_output.open('x', encoding='utf-8') as raw_handle:
         handle.write(json.dumps(metadata, ensure_ascii=False) + "\n")
         handle.flush()
         schedule = [(-1, data["cases"][0])]
@@ -131,6 +156,12 @@ def main():
             row = {"type": "outcome", "case_id": case["id"],
                    "repetition": rep, "warmup": rep == -1}
             started = time.perf_counter()
+            def save_event(event, elapsed):
+                raw_handle.write(json.dumps({'case_id': case['id'], 'repetition': rep,
+                                             'elapsed_s': elapsed, 'event': event},
+                                            ensure_ascii=False) + '\n')
+                raw_handle.flush()
+            args.event_sink = save_event
             try:
                 row.update(request_model(args, data["system_prompt"], case["prompt"]))
                 try:
@@ -138,10 +169,11 @@ def main():
                     row["pass"] = (
                         json.dumps(parsed, sort_keys=True, ensure_ascii=False)
                         == json.dumps(case["expected"], sort_keys=True, ensure_ascii=False))
+                    row['semantic_json_match'] = semantic_json_equal(parsed, case['expected'])
                 except (ValueError, IndexError, TypeError) as exc:
-                    row.update({"pass": False, "parse_error": str(exc)})
+                    row.update({"pass": False, 'semantic_json_match': False, "parse_error": str(exc)})
             except Exception as exc:
-                row.update({"pass": False, "error": str(exc),
+                row.update({"pass": False, 'semantic_json_match': False, "error": str(exc),
                             "wall_s": time.perf_counter() - started})
             handle.write(json.dumps(row, ensure_ascii=False) + "\n")
             handle.flush()
@@ -151,6 +183,7 @@ def main():
     print(json.dumps({
         "output": str(output), "trials": len(measured), "passed": success,
         "pass_rate": success / len(measured),
+        'semantic_json_matches': sum(row.get('semantic_json_match', False) for row in measured),
         "median_wall_s_all_outcomes": statistics.median(row["wall_s"] for row in measured),
         "errors": sum("error" in row for row in measured),
     }, ensure_ascii=False, indent=2))

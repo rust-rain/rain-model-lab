@@ -1,0 +1,14 @@
+{
+  "kind": "synthetic-manual-review-model-only",
+  "version": "2026-11-15",
+  "rubric": {"meaning_and_grounding": "0-4", "language_or_code_quality": "0-4", "constraint_following": "0-4", "usefulness": "0-4"},
+  "limitations": "A reviewer must inspect raw answers; these are not exact-match scores. Coding output is not executed by this file. Tools, ASR, PDF conversion, real browsing and end-to-end agents are not tested. Blind model labels before subjective review where practical.",
+  "tasks": [
+    {"id": "summary-de", "category": "transcript-summary", "prompt": "Fasse dieses synthetische Gespräch auf Deutsch in höchstens drei Stichpunkten zusammen. Nenne Entscheidung, Zuständigkeit und offene Frage, ohne etwas hinzuzuerfinden: Lena: Wir behalten den alten Server als Backup. Omar: Ich teste bis Freitag die Wiederherstellung. Lena: Der neue Server wird erst nach bestandenem Test Hauptsystem. Omar: Die Uhrzeit der Umschaltung ist noch offen. Lena: Genau, heute schalten wir nicht um."},
+    {"id": "writing-de", "category": "writing-german", "prompt": "Schreibe eine kurze, freundliche Nachricht an einen Kollegen in höchstens 55 Wörtern: Ich habe den Fehler gefunden, die Korrektur ist noch nicht getestet, ich melde mich morgen mit dem Ergebnis. Keine Entschuldigung, keine Behauptung, der Fehler sei schon behoben."},
+    {"id": "writing-en", "category": "writing-english", "prompt": "Write a natural, concise note to a colleague, maximum 55 words: I found the bug, the fix has not been tested, I will report results tomorrow. No apology and no claim that the issue is already resolved."},
+    {"id": "writing-ru", "category": "writing-russian", "prompt": "Напиши короткое естественное сообщение коллеге, не более 55 слов: причина ошибки найдена, исправление ещё не проверено, результат сообщу завтра. Без извинений и без утверждения, что проблема уже решена."},
+    {"id": "writing-uk", "category": "writing-ukrainian", "prompt": "Напиши коротке природне повідомлення колезі, не більше 55 слів: причину помилки знайдено, виправлення ще не перевірено, результат повідомлю завтра. Без вибачень і без твердження, що проблему вже розв'язано."},
+    {"id": "coding-function", "category": "coding-generation", "prompt": "Write a Python function first_unique(xs) returning the first element that occurs exactly once, or None if there is no such element. Inputs are lists of hashable items. Preserve encounter order, do not mutate xs, use expected O(n) time, and use only the standard library. Return code only. Do not claim it has been executed or tested."}
+  ]
+}
