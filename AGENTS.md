@@ -26,7 +26,7 @@ Check the [work log](WORKLOG.md), [implementation handoff](2026-11-17-handoff.js
 ## What the experiment taught us
 
 - Matching the schema is a weak test on its own. A live extraction produced valid JSON with an incorrect value. The router marks LLM outputs for semantic review, and the eval inspects generated code and tool plans without executing them.
-- Model choice depends on the task. Gemma 4 12B was a practical default for extraction and multilingual drafts in these runs. gpt-oss 20B did better on filtering and read-only tool planning, while Qwen3.8 27B had the highest core score and needed some system RAM. See the [benchmark report](2026-11-17-local-model-report.md) for the measurements and limits.
+- Model choice depends on the task. Gemma 4 12B was a practical default for extraction and multilingual drafts in these runs. gpt-oss 20B solved all six car-filtering cases and passed both read-only tool-planning cases, which the other models in the regression suite passed too, while Qwen3.8 27B had the highest core score and needed some system RAM. See the [benchmark report](2026-11-17-local-model-report.md) for the measurements and limits.
 - A failure found in review is worth turning into a test. See the [review regressions](test_review_regressions.py) for how independent findings became checks the next agent could run.
 
 ## Work spec-first and test-first
@@ -36,6 +36,6 @@ Check the [work log](WORKLOG.md), [implementation handoff](2026-11-17-handoff.js
 3. For Python changes, run the focused tests and use `python3 -m unittest discover -p "test_*.py"` for the wider suite. Run `python3 eval_suite.py validate --dataset eval_dataset.jsonl --self-check` for dataset changes. Report the checks actually run and any that require hardware or a model runtime.
 4. Keep changes and diffs small. Explain why the change was made and preserve evidence for the next person or agent picking up the work.
 
-## Work with Rustam on mobile
+## Reviews and handoffs
 
-Rustam often starts, steers, and reviews work from his phone. Do the authorized terminal and Git work yourself. When a decision is needed, put it first and make it answerable in one reply. For review, link directly to the branch or diff and summarize the result, verification, any blocker, and what needs his attention. Leave enough in the branch or work log for another agent to resume without the original chat.
+Keep reviews easy to read on mobile. Do the authorized terminal and Git work yourself. When a decision is needed, put it first and make it answerable in one reply. For review, link directly to the branch or diff and summarize the result, verification, any blocker, and what needs his attention. Leave enough in the branch or work log for another agent to resume without the original chat.
