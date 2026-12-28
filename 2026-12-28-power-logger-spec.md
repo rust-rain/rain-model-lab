@@ -57,9 +57,17 @@ sudo python3 /opt/power-logger/power_logger.py report --hours 168 --price 0.35
 
 ## Dashboard
 
-`power/dashboard.py` serves `power/dashboard.html` on `127.0.0.1:8780` (override with `DASHBOARD_PORT`, price with `ELECTRICITY_PRICE` in EUR/kWh, default 0.35). It only answers GET on `/` and `/api/data?hours=N`; the allowed periods are 1, 6, 24, 168 and 720 hours. The SQLite database is opened read-only with `mode=ro` for every request and is never written.
+`power/dashboard.py` serves `power/dashboard.html` on `127.0.0.1:8780` (override with `DASHBOARD_PORT`, price with `ELECTRICITY_PRICE` in EUR/kWh, default 0.35). It only answers GET on `/` and `/api/data?hours=N`; the allowed periods are 1, 6, 24, 72 (3 days, 900 s buckets = 288 buckets), 168 and 720 hours. The SQLite database is opened read-only with `mode=ro` for every request and is never written.
 
-The page is phone-first, works in light and dark mode, and refreshes every 30 s while visible. It shows current watts at the plug with a warning when the newest reading is older than 3 minutes, average watts and projected EUR/month, kWh and cost for the chosen period, two inline SVG charts (wall watts; CPU and GPU load in percent) with gaps left as gaps and touch/hover values, a table by state, the most active programs, and small values for RAM, temperatures and the loaded model. Missing values appear as `–`.
+Each bucket includes `wall_w`, `cpu_w`, `gpu_w`, `cpu_pct`, `gpu_pct`, `ram_used_mb`, `gpu_mem_mb`, `disk_kbs` (`disk_read_kbs + disk_write_kbs`, `NULL` when both are `NULL`), and `net_kbs` (`net_rx_kbs + net_tx_kbs`, `NULL` when both are `NULL`).
+
+The page is phone-first, works in light and dark mode, and refreshes every 30 s while visible. It shows current watts at the plug with a warning when the newest reading is older than 3 minutes, average watts and projected EUR/month, kWh and cost for the chosen period, four inline SVG charts with gaps left as gaps and touch/hover values:
+1. Wall power (`W`)
+2. CPU and GPU load (`%`)
+3. RAM and GPU-VRAM (`GB`)
+4. Disk (`disk_read_kbs + disk_write_kbs`) and network (`kB/s`, auto-scaled to `MB/s` when max >= 2048 kB/s)
+
+It also shows a table by state (including `avg_cpu_gpu_w` computed only from samples where both `cpu_w` and `gpu_w` are non-null, and `avg_rest_w = avg_wall_w - avg_cpu_gpu_w` displayed as `Rest (W)`), the most active programs, and small values for RAM, GPU-VRAM, disk, network, temperatures and the loaded model. Missing values appear as `–`.
 
 ```bash
 sudo install -D -m755 -t /opt/power-logger power/dashboard.py

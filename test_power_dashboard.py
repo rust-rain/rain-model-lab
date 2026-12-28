@@ -36,11 +36,14 @@ class Buckets(unittest.TestCase):
         now, hours = 100000, 1
         start = now - hours * 3600
         add_sample(db, start + 30, cpu_w=20, gpu_w=10, cpu_pct=5, gpu_pct=0,
-                   ram_used_mb=1000, net_rx_kbs=10, net_tx_kbs=5)
+                   ram_used_mb=1000, gpu_mem_mb=1000, disk_read_kbs=40, disk_write_kbs=10,
+                   net_rx_kbs=10, net_tx_kbs=5)
         add_sample(db, start + 40, cpu_w=40, gpu_w=20, cpu_pct=15, gpu_pct=10,
-                   ram_used_mb=1500, net_rx_kbs=20, net_tx_kbs=5)
+                   ram_used_mb=1500, gpu_mem_mb=2000, disk_read_kbs=20, disk_write_kbs=30,
+                   net_rx_kbs=20, net_tx_kbs=5)
         add_sample(db, start + 3600 - 20, cpu_w=30, gpu_w=5, cpu_pct=1, gpu_pct=50,
-                   ram_used_mb=1200, net_rx_kbs=4, net_tx_kbs=None)
+                   ram_used_mb=1200, gpu_mem_mb=None, disk_read_kbs=None, disk_write_kbs=10,
+                   net_rx_kbs=4, net_tx_kbs=None)
         add_wall(db, start + 30, 50)
         add_wall(db, start + 45, 70)
 
@@ -56,6 +59,8 @@ class Buckets(unittest.TestCase):
         self.assertEqual(first["cpu_pct"], 10)
         self.assertEqual(first["gpu_pct"], 5)
         self.assertEqual(first["ram_used_mb"], 1250)
+        self.assertEqual(first["gpu_mem_mb"], 1500)
+        self.assertEqual(first["disk_kbs"], 50)
         self.assertEqual(first["net_kbs"], 20)
 
         gap = buckets[30]
@@ -65,15 +70,21 @@ class Buckets(unittest.TestCase):
         self.assertIsNone(gap["cpu_pct"])
         self.assertIsNone(gap["gpu_pct"])
         self.assertIsNone(gap["ram_used_mb"])
+        self.assertIsNone(gap["gpu_mem_mb"])
+        self.assertIsNone(gap["disk_kbs"])
         self.assertIsNone(gap["net_kbs"])
         self.assertNotEqual(gap["wall_w"], 0)
 
         last = buckets[-1]
         self.assertIsNone(last["wall_w"])
+        self.assertIsNone(last["gpu_mem_mb"])
+        self.assertEqual(last["disk_kbs"], 10)
         self.assertEqual(last["net_kbs"], 4)
 
     def test_bucket_counts_and_spacing_for_all_periods(self):
         db = memory_db(self)
+        self.assertIn(72, dash.VALID_HOURS)
+        self.assertEqual(dash.bucket_step(72), 900)
         for hours in dash.VALID_HOURS:
             data = dash.build_data(db, 100000, hours, 0.35)
             buckets = data["buckets"]
@@ -84,6 +95,7 @@ class Buckets(unittest.TestCase):
             self.assertEqual(buckets[0]["t"], 100000 - hours * 3600)
             for before, after in zip(buckets, buckets[1:]):
                 self.assertEqual(after["t"] - before["t"], step)
+        self.assertEqual(len(dash.build_data(db, 100000, 72, 0.35)["buckets"]), 288)
 
 
 class Energy(unittest.TestCase):
@@ -145,7 +157,8 @@ class Energy(unittest.TestCase):
         self.assertEqual(data["processes"], [])
         self.assertEqual(len(data["buckets"]), 288)
         for bucket in data["buckets"]:
-            for key in ("wall_w", "cpu_w", "gpu_w", "cpu_pct", "gpu_pct", "ram_used_mb", "net_kbs"):
+            for key in ("wall_w", "cpu_w", "gpu_w", "cpu_pct", "gpu_pct",
+                        "ram_used_mb", "gpu_mem_mb", "disk_kbs", "net_kbs"):
                 self.assertIsNone(bucket[key], key)
         json.dumps(data, allow_nan=False)
 
@@ -163,6 +176,8 @@ class MissingValues(unittest.TestCase):
         self.assertIsNone(bucket["cpu_pct"])
         self.assertIsNone(bucket["gpu_pct"])
         self.assertIsNone(bucket["ram_used_mb"])
+        self.assertIsNone(bucket["gpu_mem_mb"])
+        self.assertIsNone(bucket["disk_kbs"])
         self.assertIsNone(bucket["net_kbs"])
         self.assertIsNone(bucket["wall_w"])
         self.assertIsNone(data["latest"]["sample"]["cpu_w"])
@@ -170,6 +185,8 @@ class MissingValues(unittest.TestCase):
         self.assertIn("unknown load", data["states"])
         self.assertAlmostEqual(data["states"]["unknown load"]["hours"], 10 / 3600, places=4)
         self.assertIsNone(data["states"]["unknown load"]["avg_wall_w"])
+        self.assertIsNone(data["states"]["unknown load"]["avg_cpu_gpu_w"])
+        self.assertIsNone(data["states"]["unknown load"]["avg_rest_w"])
         self.assertIsNone(data["states"]["unknown load"]["eur_per_month"])
 
     def test_null_sensors_do_not_zero_average_or_net_sum(self):
@@ -177,9 +194,11 @@ class MissingValues(unittest.TestCase):
         now = 100000
         start = now - 3600
         add_sample(db, start + 10, cpu_w=None, gpu_w=8, cpu_pct=None, gpu_pct=None,
-                   ram_used_mb=None, net_rx_kbs=None, net_tx_kbs=5)
+                   ram_used_mb=None, gpu_mem_mb=None, disk_read_kbs=None, disk_write_kbs=10,
+                   net_rx_kbs=None, net_tx_kbs=5)
         add_sample(db, start + 20, cpu_w=20, gpu_w=None, cpu_pct=5, gpu_pct=None,
-                   ram_used_mb=500, net_rx_kbs=10, net_tx_kbs=None)
+                   ram_used_mb=500, gpu_mem_mb=4096, disk_read_kbs=5, disk_write_kbs=None,
+                   net_rx_kbs=10, net_tx_kbs=None)
         data = dash.build_data(db, now, 1, 0.35)
         bucket = data["buckets"][0]
         self.assertEqual(bucket["cpu_w"], 20)
@@ -187,6 +206,8 @@ class MissingValues(unittest.TestCase):
         self.assertEqual(bucket["cpu_pct"], 5)
         self.assertIsNone(bucket["gpu_pct"])
         self.assertEqual(bucket["ram_used_mb"], 500)
+        self.assertEqual(bucket["gpu_mem_mb"], 4096)
+        self.assertEqual(bucket["disk_kbs"], 7.5)
         self.assertEqual(bucket["net_kbs"], 7.5)
 
 
@@ -219,6 +240,27 @@ class StatesAndProcesses(unittest.TestCase):
         self.assertIsNone(states["CPU working"]["avg_wall_w"])
         self.assertIsNone(states["CPU working"]["eur_per_month"])
         self.assertIsNone(states["idle, no model"]["avg_wall_w"])
+
+    def test_state_component_and_rest_watts_skip_partial_sensors(self):
+        db = memory_db(self)
+        now = 100000
+        # GPU working: one complete sample (40 + 120 = 160 W), one missing cpu_w (excluded)
+        add_sample(db, 96410, gpu_pct=50, cpu_pct=10, cpu_w=40, gpu_w=120, model="m")
+        add_sample(db, 96420, gpu_pct=60, cpu_pct=10, cpu_w=None, gpu_w=150, model="m")
+        add_wall(db, 96412, 200)
+        # CPU working: missing gpu_w so component and rest stay None
+        add_sample(db, 96510, gpu_pct=0, cpu_pct=40, cpu_w=50, gpu_w=None, model="m")
+        add_wall(db, 96512, 100)
+        # idle, model loaded: complete component watts, no plug reading so rest stays None
+        add_sample(db, 96610, gpu_pct=0, cpu_pct=1, cpu_w=20, gpu_w=10, model="m")
+
+        states = dash.build_data(db, now, 1, 0.5)["states"]
+        self.assertEqual(states["GPU working"]["avg_cpu_gpu_w"], 160.0)
+        self.assertEqual(states["GPU working"]["avg_rest_w"], 40.0)
+        self.assertIsNone(states["CPU working"]["avg_cpu_gpu_w"])
+        self.assertIsNone(states["CPU working"]["avg_rest_w"])
+        self.assertEqual(states["idle, model loaded"]["avg_cpu_gpu_w"], 30.0)
+        self.assertIsNone(states["idle, model loaded"]["avg_rest_w"])
 
     def test_short_burst_does_not_look_like_constant_load(self):
         db = memory_db(self)
@@ -343,6 +385,8 @@ class ValidationAndHttp(unittest.TestCase):
                 html = body.decode("utf-8")
                 self.assertIn("Stromverbrauch", html)
                 self.assertIn("Keine aktuellen Werte", html)
+                for needle in ('data-hours="72"', "chart-mem", "chart-io", "val-disk", "val-vram", "Rest"):
+                    self.assertIn(needle, html)
 
                 for hours in dash.VALID_HOURS:
                     status, ctype, body = request("GET", f"/api/data?hours={hours}")
