@@ -1,0 +1,17 @@
+[Unit]
+Description=Read-only power dashboard for the AI home server
+After=network.target power-logger.service
+Wants=power-logger.service
+
+[Service]
+DynamicUser=true
+ExecStart=/usr/bin/python3 /opt/power-logger/dashboard.py
+Environment=DASHBOARD_PORT=8780
+ProtectSystem=strict
+ProtectHome=true
+NoNewPrivileges=true
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

@@ -54,3 +54,25 @@ sudo systemctl daemon-reload && sudo systemctl enable --now power-logger anker-p
 
 sudo python3 /opt/power-logger/power_logger.py report --hours 168 --price 0.35
 ```
+
+## Dashboard
+
+`power/dashboard.py` serves `power/dashboard.html` on `127.0.0.1:8780` (override with `DASHBOARD_PORT`, price with `ELECTRICITY_PRICE` in EUR/kWh, default 0.35). It only answers GET on `/` and `/api/data?hours=N`; the allowed periods are 1, 6, 24, 168 and 720 hours. The SQLite database is opened read-only with `mode=ro` for every request and is never written.
+
+The page is phone-first, works in light and dark mode, and refreshes every 30 s while visible. It shows current watts at the plug with a warning when the newest reading is older than 3 minutes, average watts and projected EUR/month, kWh and cost for the chosen period, two inline SVG charts (wall watts; CPU and GPU load in percent) with gaps left as gaps and touch/hover values, a table by state, the most active programs, and small values for RAM, temperatures and the loaded model. Missing values appear as `–`.
+
+```bash
+sudo install -D -m755 -t /opt/power-logger power/dashboard.py
+sudo install -D -m644 -t /opt/power-logger power/dashboard.html
+sudo install -m644 -t /etc/systemd/system power/power-dashboard.service
+sudo systemctl daemon-reload && sudo systemctl enable --now power-dashboard
+```
+
+Open it from any device in the own Tailscale network; it is not reachable from the internet. Set the real price on the server only, not in this repository:
+
+```bash
+sudo tailscale serve --bg --http=8780 http://127.0.0.1:8780   # then http://<server name>:8780/
+sudo systemctl edit power-dashboard                           # [Service] Environment=ELECTRICITY_PRICE=...
+```
+
+The service runs with `DynamicUser=true` and reads the root-owned world-readable database. SQLite in WAL mode can be read read-only without write access to the folder while `power-logger` is running and its `-wal`/`-shm` files exist. If the logger is stopped, it removes those files on close, and a read-only connection without folder write access cannot create the `-shm` file; requests then fail until the logger runs again.

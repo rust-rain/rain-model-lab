@@ -1,0 +1,832 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stromverbrauch Home-Server</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #ffffff;
+    --fg: #111111;
+    --muted: #555550;
+    --card: #f6f6f3;
+    --border: #d4d4cf;
+    --accent: #1a5fb4;
+    --accent-fg: #ffffff;
+    --warn-bg: #fff3e0;
+    --warn-border: #a8500a;
+    --warn-fg: #6b3200;
+    --grid: #e2e2dd;
+    --axis: #94948e;
+    --wall: #1a5fb4;
+    --cpu: #a8500a;
+    --gpu: #1c7449;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121212;
+      --fg: #f1f1ee;
+      --muted: #b6b6af;
+      --card: #1d1d1b;
+      --border: #3b3b37;
+      --accent: #7fb2ff;
+      --accent-fg: #0c1a2c;
+      --warn-bg: #3a2410;
+      --warn-border: #e39b4d;
+      --warn-fg: #ffd9b0;
+      --grid: #2f2f2b;
+      --axis: #777770;
+      --wall: #7fb2ff;
+      --cpu: #ffb86b;
+      --gpu: #6fd08c;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.45;
+    overflow-x: hidden;
+  }
+  .page {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 14px 12px 36px;
+  }
+  h1 { margin: 0; font-size: 1.45rem; font-weight: 700; }
+  h2 { margin: 0 0 8px; font-size: 1rem; font-weight: 650; }
+  .sub { margin: 2px 0 0; color: var(--muted); font-size: 0.85rem; }
+  .muted { color: var(--muted); }
+  .small { font-size: 0.82rem; }
+  section { margin-top: 12px; }
+  .head { margin-bottom: 4px; }
+
+  .now-card {
+    margin-top: 12px;
+    padding: 14px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .now-label { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  .now-value { font-size: 3.1rem; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; }
+  .now-value .unit { margin-left: 5px; font-size: 1.4rem; font-weight: 600; color: var(--muted); }
+  .now-time { margin-top: 2px; }
+
+  .warning {
+    margin-top: 10px;
+    padding: 9px 11px;
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-border);
+    border-left-width: 4px;
+    border-radius: 6px;
+    color: var(--warn-fg);
+    font-size: 0.88rem;
+  }
+
+  .periods {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .periods button {
+    padding: 8px 2px;
+    background: var(--card);
+    color: var(--fg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+  .periods button[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-fg);
+    font-weight: 650;
+  }
+  .periods button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .tile {
+    min-width: 0;
+    padding: 10px 12px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .tile-label { color: var(--muted); font-size: 0.78rem; overflow-wrap: anywhere; }
+  .tile-value { margin-top: 2px; font-size: 1.35rem; font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .tile-unit { margin-left: 4px; font-size: 0.8rem; font-weight: 500; color: var(--muted); }
+
+  .chart-card {
+    padding: 12px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .chart-card h2 { margin-bottom: 6px; }
+  .h-unit { color: var(--muted); font-weight: 500; }
+  .legend { display: flex; gap: 14px; margin: 0 0 4px; color: var(--muted); font-size: 0.8rem; }
+  .leg { display: inline-flex; align-items: center; gap: 5px; }
+  .sw { display: inline-block; width: 14px; height: 2px; border-radius: 1px; }
+  .sw-cpu { background: var(--cpu); }
+  .sw-gpu { background: var(--gpu); }
+  .sw-wall { background: var(--wall); }
+  .chart-wrap { position: relative; width: 100%; }
+  svg.chart {
+    display: block;
+    width: 100%;
+    height: auto;
+    font-family: inherit;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .chart .grid { stroke: var(--grid); stroke-width: 1; }
+  .chart .axis { stroke: var(--axis); stroke-width: 1; }
+  .chart .tick-label { fill: var(--muted); font-size: 10px; }
+  .chart .empty { fill: var(--muted); font-size: 12px; }
+  .chart .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .chart .line.s-wall { stroke: var(--wall); }
+  .chart .line.s-cpu { stroke: var(--cpu); }
+  .chart .line.s-gpu { stroke: var(--gpu); }
+  .chart .pt.s-wall, .chart .hover-dot.s-wall { fill: var(--wall); }
+  .chart .pt.s-cpu, .chart .hover-dot.s-cpu { fill: var(--cpu); }
+  .chart .pt.s-gpu, .chart .hover-dot.s-gpu { fill: var(--gpu); }
+  .chart .cross { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+  .tooltip {
+    position: absolute;
+    top: 4px;
+    left: 0;
+    z-index: 2;
+    transform: translateX(-50%);
+    padding: 6px 8px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--fg);
+    font-size: 0.78rem;
+    line-height: 1.35;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .tt-time { color: var(--muted); margin-bottom: 2px; }
+  .tt-row { display: flex; justify-content: space-between; gap: 12px; }
+  .tt-label { color: var(--muted); }
+  .tt-val { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .chart-note { margin: 4px 0 0; color: var(--muted); font-size: 0.75rem; }
+
+  .kv {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+    margin: 0;
+  }
+  .kv > div { min-width: 0; }
+  .kv .wide { grid-column: 1 / -1; }
+  .kv dt { color: var(--muted); font-size: 0.75rem; }
+  .kv dd { margin: 0; font-size: 0.9rem; overflow-wrap: anywhere; }
+
+  .table-wrap { width: 100%; }
+  table.data-table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    font-size: 0.84rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .data-table th, .data-table td {
+    padding: 6px 4px;
+    border-bottom: 1px solid var(--border);
+    text-align: right;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+  }
+  .data-table th { color: var(--muted); font-weight: 600; font-size: 0.76rem; }
+  .data-table th:first-child, .data-table td:first-child { text-align: left; }
+  .states-table .c1 { width: 40%; }
+  .states-table .c2 { width: 18%; }
+  .states-table .c3 { width: 21%; }
+  .states-table .c4 { width: 21%; }
+  .processes-table .c1 { width: 32%; }
+  .processes-table .c2 { width: 30%; }
+  .processes-table .c3 { width: 19%; }
+  .processes-table .c4 { width: 19%; }
+  .empty-row td { color: var(--muted); text-align: left; }
+
+  .foot { margin-top: 18px; color: var(--muted); font-size: 0.78rem; }
+
+  @media (min-width: 640px) {
+    .page { padding: 22px 20px 44px; }
+    .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .kv { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .kv .wide { grid-column: span 2; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="head">
+    <h1>Stromverbrauch</h1>
+    <p class="sub">Home-Server, Messung an der Steckdose</p>
+  </header>
+
+  <section class="now-card" aria-live="polite">
+    <div class="now-label">Aktuell</div>
+    <div class="now-value"><span id="now-watts">–</span><span class="unit">W</span></div>
+    <div id="now-time" class="now-time muted small">Stand: –</div>
+    <div id="stale-warning" class="warning" hidden></div>
+  </section>
+
+  <nav class="periods" aria-label="Zeitraum">
+    <button type="button" data-hours="1" aria-pressed="false">1 Std</button>
+    <button type="button" data-hours="6" aria-pressed="false">6 Std</button>
+    <button type="button" data-hours="24" aria-pressed="true">24 Std</button>
+    <button type="button" data-hours="168" aria-pressed="false">7 Tage</button>
+    <button type="button" data-hours="720" aria-pressed="false">30 Tage</button>
+  </nav>
+
+  <div id="load-error" class="warning" hidden></div>
+
+  <section class="tiles" aria-label="Kennzahlen">
+    <div class="tile">
+      <div class="tile-label">Durchschnitt (<span id="unit-period-avg">24 Std</span>)</div>
+      <div class="tile-value"><span id="tile-avg">–</span><span class="tile-unit">W</span></div>
+    </div>
+    <div class="tile">
+      <div class="tile-label">Hochgerechnet</div>
+      <div class="tile-value"><span id="tile-month">–</span><span class="tile-unit">€/Monat</span></div>
+    </div>
+    <div class="tile">
+      <div class="tile-label">Verbrauch (<span id="unit-period-kwh">24 Std</span>)</div>
+      <div class="tile-value"><span id="tile-kwh">–</span><span class="tile-unit">kWh</span></div>
+    </div>
+    <div class="tile">
+      <div class="tile-label">Kosten (<span id="unit-period-cost">24 Std</span>)</div>
+      <div class="tile-value"><span id="tile-cost">–</span><span class="tile-unit">€</span></div>
+    </div>
+  </section>
+
+  <section class="chart-card">
+    <h2>Leistung an der Steckdose <span class="h-unit">(W)</span></h2>
+    <div class="chart-wrap" id="chart-wall-wrap">
+      <svg id="chart-wall" class="chart" role="img" aria-label="Leistung an der Steckdose in Watt"></svg>
+      <div class="tooltip" hidden></div>
+    </div>
+    <p class="chart-note">Zeit in Europe/Berlin</p>
+  </section>
+
+  <section class="chart-card">
+    <h2>CPU- und GPU-Last <span class="h-unit">(%)</span></h2>
+    <div class="legend">
+      <span class="leg"><i class="sw sw-cpu"></i>CPU</span>
+      <span class="leg"><i class="sw sw-gpu"></i>GPU</span>
+    </div>
+    <div class="chart-wrap" id="chart-load-wrap">
+      <svg id="chart-load" class="chart" role="img" aria-label="CPU- und GPU-Last in Prozent"></svg>
+      <div class="tooltip" hidden></div>
+    </div>
+    <p class="chart-note">Zeit in Europe/Berlin</p>
+  </section>
+
+  <section>
+    <h2>Weitere Werte</h2>
+    <dl class="kv">
+      <div><dt>RAM</dt><dd id="val-ram">–</dd></div>
+      <div><dt>CPU-Temperatur</dt><dd id="val-cputemp">–</dd></div>
+      <div><dt>GPU-Temperatur</dt><dd id="val-gputemp">–</dd></div>
+      <div><dt>CPU-Leistung</dt><dd id="val-cpuw">–</dd></div>
+      <div><dt>GPU-Leistung</dt><dd id="val-gpuw">–</dd></div>
+      <div><dt>Netzwerk</dt><dd id="val-net">–</dd></div>
+      <div class="wide"><dt>Geladenes Modell</dt><dd id="val-model">–</dd></div>
+    </dl>
+  </section>
+
+  <section>
+    <h2>Nach Zustand</h2>
+    <div class="table-wrap">
+      <table class="data-table states-table">
+        <colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"></colgroup>
+        <thead>
+          <tr><th scope="col">Zustand</th><th scope="col">Stunden</th><th scope="col">Ø Leistung (W)</th><th scope="col">€/Monat, wenn dauerhaft</th></tr>
+        </thead>
+        <tbody id="states-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Aktivste Programme</h2>
+    <div class="table-wrap">
+      <table class="data-table processes-table">
+        <colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"></colgroup>
+        <thead>
+          <tr><th scope="col">Programm</th><th scope="col">Dienst</th><th scope="col">Ø CPU (%)</th><th scope="col">RAM max (MB)</th></tr>
+        </thead>
+        <tbody id="processes-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer class="foot"><span id="price-note">Strompreis: –</span> · Aktualisierung alle 30 s</footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  var SVG_NS = "http://www.w3.org/2000/svg";
+  var PERIOD_LABELS = { 1: "1 Std", 6: "6 Std", 24: "24 Std", 168: "7 Tage", 720: "30 Tage" };
+  var STATE_DE = {
+    "GPU working": "GPU arbeitet",
+    "CPU working": "CPU arbeitet",
+    "idle, model loaded": "Leerlauf, Modell geladen",
+    "idle, no model": "Leerlauf, ohne Modell",
+    "unknown load": "Last unbekannt"
+  };
+
+  var fmtTimeSec = new Intl.DateTimeFormat("de-DE", {
+    timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit", year: "numeric",
+    hour: "2-digit", minute: "2-digit", second: "2-digit"
+  });
+  var fmtDateTime = new Intl.DateTimeFormat("de-DE", {
+    timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit", year: "numeric",
+    hour: "2-digit", minute: "2-digit"
+  });
+  var fmtClock = new Intl.DateTimeFormat("de-DE", {
+    timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit"
+  });
+  var fmtDay = new Intl.DateTimeFormat("de-DE", {
+    timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit"
+  });
+
+  var numberFormats = {};
+  function fmt(value, digits) {
+    if (typeof value !== "number" || !isFinite(value)) return "–";
+    var d = digits == null ? 1 : digits;
+    if (!numberFormats[d]) {
+      numberFormats[d] = new Intl.NumberFormat("de-DE", {
+        minimumFractionDigits: d, maximumFractionDigits: d
+      });
+    }
+    return numberFormats[d].format(value);
+  }
+
+  function dateOf(ts) { return new Date(ts * 1000); }
+  function berlinMinutes(ts) { return fmtDateTime.format(dateOf(ts)); }
+  function berlinSeconds(ts) { return fmtTimeSec.format(dateOf(ts)); }
+
+  function setText(id, text) {
+    var el = document.getElementById(id);
+    if (el) el.textContent = text;
+  }
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  function svgEl(name, attrs) {
+    var node = document.createElementNS(SVG_NS, name);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (key) { node.setAttribute(key, String(attrs[key])); });
+    }
+    return node;
+  }
+
+  function niceMax(value) {
+    if (!isFinite(value) || value <= 0) return 100;
+    var exp = Math.floor(Math.log10(value));
+    var base = Math.pow(10, exp);
+    var f = value / base;
+    var steps = [1, 1.5, 2, 3, 4, 5, 6, 8, 10];
+    var chosen = 10;
+    for (var i = 0; i < steps.length; i++) {
+      if (f <= steps[i]) { chosen = steps[i]; break; }
+    }
+    return chosen * base;
+  }
+
+  function formatTick(value) {
+    if (Number.isInteger(value)) return String(value);
+    return fmt(value, Math.abs(value) < 10 ? 1 : 0);
+  }
+
+  function axisTimeLabel(ts, hours) {
+    return hours <= 24 ? fmtClock.format(dateOf(ts)) : fmtDay.format(dateOf(ts));
+  }
+
+  var currentHours = 24;
+  var currentData = null;
+  var loading = false;
+  var charts = [];
+
+  var nowWatts = document.getElementById("now-watts");
+  var nowTime = document.getElementById("now-time");
+  var staleWarning = document.getElementById("stale-warning");
+  var loadError = document.getElementById("load-error");
+  var statesBody = document.getElementById("states-body");
+  var processesBody = document.getElementById("processes-body");
+
+  function setPressed(hours) {
+    Array.prototype.forEach.call(document.querySelectorAll(".periods button"), function (btn) {
+      btn.setAttribute("aria-pressed", btn.dataset.hours === String(hours) ? "true" : "false");
+    });
+  }
+
+  function renderNow(data) {
+    var latest = data.latest || {};
+    var wallW = latest.wall_w;
+    var wallTs = latest.wall_ts;
+    nowWatts.textContent = fmt(wallW, 1);
+    nowTime.textContent = wallTs == null ? "Stand: –" : "Stand: " + berlinSeconds(wallTs) + " Uhr";
+
+    if (wallW == null) {
+      staleWarning.textContent = "Keine aktuellen Werte – noch keine Messung an der Steckdose vorhanden.";
+      staleWarning.hidden = false;
+    } else if (typeof latest.wall_age_s === "number" && latest.wall_age_s > 180) {
+      staleWarning.textContent = "Keine aktuellen Werte – letzter Wert von " + berlinMinutes(wallTs) + " Uhr.";
+      staleWarning.hidden = false;
+    } else {
+      staleWarning.textContent = "";
+      staleWarning.hidden = true;
+    }
+  }
+
+  function renderTiles(data) {
+    var label = PERIOD_LABELS[data.hours] || (data.hours + " Std");
+    setText("unit-period-avg", label);
+    setText("unit-period-kwh", label);
+    setText("unit-period-cost", label);
+    var s = data.summary || {};
+    setText("tile-avg", fmt(s.avg_wall_w, 1));
+    setText("tile-month", fmt(s.eur_per_month, 2));
+    setText("tile-kwh", fmt(s.kwh, 2));
+    setText("tile-cost", fmt(s.cost_eur, 2));
+  }
+
+  function renderSmall(sample) {
+    if (!sample) {
+      ["val-ram", "val-cputemp", "val-gputemp", "val-cpuw", "val-gpuw", "val-net", "val-model"]
+        .forEach(function (id) { setText(id, "–"); });
+      return;
+    }
+    if (sample.ram_used_mb == null) {
+      setText("val-ram", "–");
+    } else if (sample.ram_used_mb >= 1024) {
+      setText("val-ram", fmt(sample.ram_used_mb / 1024, 1) + " GB");
+    } else {
+      setText("val-ram", fmt(sample.ram_used_mb, 0) + " MB");
+    }
+    setText("val-cputemp", sample.cpu_temp == null ? "–" : fmt(sample.cpu_temp, 1) + " °C");
+    setText("val-gputemp", sample.gpu_temp == null ? "–" : fmt(sample.gpu_temp, 1) + " °C");
+    setText("val-cpuw", sample.cpu_w == null ? "–" : fmt(sample.cpu_w, 1) + " W");
+    setText("val-gpuw", sample.gpu_w == null ? "–" : fmt(sample.gpu_w, 1) + " W");
+    if (sample.net_rx_kbs == null && sample.net_tx_kbs == null) {
+      setText("val-net", "–");
+    } else {
+      var net = (sample.net_rx_kbs || 0) + (sample.net_tx_kbs || 0);
+      setText("val-net", fmt(net, 1) + " kB/s");
+    }
+    setText("val-model", sample.model ? String(sample.model) : "–");
+  }
+
+  function addEmptyRow(tbody, cols, text) {
+    var tr = document.createElement("tr");
+    tr.className = "empty-row";
+    var td = document.createElement("td");
+    td.colSpan = cols;
+    td.textContent = text;
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+  }
+
+  function renderStates(states) {
+    statesBody.replaceChildren();
+    var entries = states ? Object.keys(states).map(function (k) { return [k, states[k]]; }) : [];
+    if (!entries.length) {
+      addEmptyRow(statesBody, 4, "Keine Daten im Zeitraum.");
+      return;
+    }
+    entries.forEach(function (entry) {
+      var state = entry[0];
+      var info = entry[1] || {};
+      var tr = document.createElement("tr");
+      var name = Object.prototype.hasOwnProperty.call(STATE_DE, state) ? STATE_DE[state] : state;
+      tr.appendChild(el("td", "", name));
+      tr.appendChild(el("td", "", fmt(info.hours, 2)));
+      tr.appendChild(el("td", "", fmt(info.avg_wall_w, 1)));
+      tr.appendChild(el("td", "", fmt(info.eur_per_month, 2)));
+      statesBody.appendChild(tr);
+    });
+  }
+
+  function renderProcesses(processes) {
+    processesBody.replaceChildren();
+    if (!processes || !processes.length) {
+      addEmptyRow(processesBody, 4, "Keine Daten im Zeitraum.");
+      return;
+    }
+    processes.forEach(function (p) {
+      var tr = document.createElement("tr");
+      tr.appendChild(el("td", "", p.name == null ? "–" : String(p.name)));
+      tr.appendChild(el("td", "", p.unit ? String(p.unit) : "–"));
+      tr.appendChild(el("td", "", fmt(p.avg_cpu_pct, 1)));
+      tr.appendChild(el("td", "", fmt(p.max_rss_mb, 1)));
+      processesBody.appendChild(tr);
+    });
+  }
+
+  function drawChart(chart, series, unit, fixedMax, data) {
+    var svg = chart.svg;
+    svg.replaceChildren();
+    if (!data || !data.buckets || !data.buckets.length) {
+      svg._meta = null;
+      chart.tooltip.hidden = true;
+      return;
+    }
+    var buckets = data.buckets;
+    var n = buckets.length;
+    var step = data.bucket_seconds || (n > 1 ? buckets[1].t - buckets[0].t : 1) || 1;
+    var width = Math.max(260, Math.floor(chart.wrap.clientWidth || 320));
+    var height = Math.round(Math.max(190, Math.min(270, width * 0.52)));
+    var left = 44, right = 10, top = 14, bottom = 28;
+    var plotW = width - left - right;
+    var plotH = height - top - bottom;
+    svg.setAttribute("viewBox", "0 0 " + width + " " + height);
+    svg.setAttribute("width", String(width));
+    svg.setAttribute("height", String(height));
+
+    var t0 = buckets[0].t;
+    var t1 = t0 + n * step;
+    var xOf = function (t) { return left + ((t - t0) / (t1 - t0)) * plotW; };
+
+    var anyValue = false;
+    var dataMax = 0;
+    buckets.forEach(function (b) {
+      series.forEach(function (s) {
+        var v = b[s.key];
+        if (typeof v === "number" && isFinite(v)) {
+          anyValue = true;
+          if (v > dataMax) dataMax = v;
+        }
+      });
+    });
+    var yMax = fixedMax || (anyValue ? niceMax(Math.max(dataMax * 1.05, 10)) : 100);
+    var yOf = function (v) { return top + plotH - (v / yMax) * plotH; };
+
+    // Horizontal grid and y labels. The y axis always starts at 0.
+    var yTicks = [0, yMax / 2, yMax];
+    yTicks.forEach(function (val) {
+      var y = yOf(val);
+      svg.appendChild(svgEl("line", { x1: left, y1: y, x2: left + plotW, y2: y, "class": "grid" }));
+      var label = svgEl("text", { x: left - 6, y: y + 3.5, "text-anchor": "end", "class": "tick-label" });
+      label.textContent = formatTick(val);
+      svg.appendChild(label);
+    });
+
+    // Axes.
+    svg.appendChild(svgEl("line", { x1: left, y1: top, x2: left, y2: top + plotH, "class": "axis" }));
+    svg.appendChild(svgEl("line", { x1: left, y1: top + plotH, x2: left + plotW, y2: top + plotH, "class": "axis" }));
+
+    // Time axis labels.
+    for (var i = 0; i < 4; i++) {
+      var frac = i / 3;
+      var tx = left + frac * plotW;
+      var t = t0 + frac * (t1 - t0);
+      var anchor = i === 0 ? "start" : (i === 3 ? "end" : "middle");
+      var xLabel = svgEl("text", {
+        x: tx, y: top + plotH + 17, "text-anchor": anchor, "class": "tick-label"
+      });
+      xLabel.textContent = axisTimeLabel(t, data.hours);
+      svg.appendChild(xLabel);
+    }
+
+    // Data lines: null buckets break the line into separate segments.
+    series.forEach(function (s) {
+      var run = [];
+      function flush() {
+        if (!run.length) return;
+        if (run.length === 1) {
+          svg.appendChild(svgEl("circle", {
+            cx: run[0].x, cy: run[0].y, r: 2.5, "class": "pt " + s.cls
+          }));
+        } else {
+          var d = run.map(function (p, idx) {
+            return (idx ? "L" : "M") + p.x.toFixed(1) + " " + p.y.toFixed(1);
+          }).join(" ");
+          svg.appendChild(svgEl("path", { d: d, "class": "line " + s.cls }));
+        }
+        run = [];
+      }
+      buckets.forEach(function (b, idx) {
+        var v = b[s.key];
+        if (typeof v === "number" && isFinite(v)) {
+          run.push({ x: xOf(b.t + step / 2), y: yOf(v) });
+        } else {
+          flush();
+        }
+      });
+      flush();
+    });
+
+    if (!anyValue) {
+      var empty = svgEl("text", {
+        x: left + plotW / 2, y: top + plotH / 2, "text-anchor": "middle", "class": "empty"
+      });
+      empty.textContent = "Keine Daten im Zeitraum";
+      svg.appendChild(empty);
+    }
+
+    // Hover / touch overlay.
+    var overlay = svgEl("g", { "class": "overlay" });
+    var cross = svgEl("line", {
+      x1: 0, y1: top, x2: 0, y2: top + plotH, "class": "cross", visibility: "hidden"
+    });
+    overlay.appendChild(cross);
+    var dots = series.map(function (s) {
+      var dot = svgEl("circle", { cx: 0, cy: 0, r: 3.5, "class": "hover-dot " + s.cls, visibility: "hidden" });
+      overlay.appendChild(dot);
+      return dot;
+    });
+    svg.appendChild(overlay);
+
+    svg._meta = {
+      width: width, height: height, left: left, top: top, plotW: plotW, plotH: plotH,
+      t0: t0, t1: t1, step: step, buckets: buckets, series: series, yOf: yOf, xOf: xOf,
+      cross: cross, dots: dots, unit: unit, hours: data.hours
+    };
+  }
+
+  function hideChart(chart) {
+    chart.tooltip.hidden = true;
+    var meta = chart.svg._meta;
+    if (!meta) return;
+    meta.cross.setAttribute("visibility", "hidden");
+    meta.dots.forEach(function (dot) { dot.setAttribute("visibility", "hidden"); });
+  }
+
+  function showChartAt(chart, clientX) {
+    var meta = chart.svg._meta;
+    if (!meta) return;
+    charts.forEach(function (other) { if (other !== chart) hideChart(other); });
+
+    var rect = chart.svg.getBoundingClientRect();
+    if (!rect.width) return;
+    var scale = meta.width / rect.width;
+    var svgX = (clientX - rect.left) * scale;
+    var clampedX = Math.min(Math.max(svgX, meta.left), meta.left + meta.plotW);
+    var frac = (clampedX - meta.left) / meta.plotW;
+    var time = meta.t0 + frac * (meta.t1 - meta.t0);
+    var idx = Math.floor((time - meta.t0) / meta.step);
+    idx = Math.max(0, Math.min(meta.buckets.length - 1, idx));
+    var bucket = meta.buckets[idx];
+    var cx = meta.xOf(bucket.t + meta.step / 2);
+
+    meta.cross.setAttribute("x1", cx);
+    meta.cross.setAttribute("x2", cx);
+    meta.cross.setAttribute("visibility", "visible");
+    meta.series.forEach(function (s, i) {
+      var v = bucket[s.key];
+      var dot = meta.dots[i];
+      if (typeof v === "number" && isFinite(v)) {
+        dot.setAttribute("cx", cx);
+        dot.setAttribute("cy", meta.yOf(v));
+        dot.setAttribute("visibility", "visible");
+      } else {
+        dot.setAttribute("visibility", "hidden");
+      }
+    });
+
+    var tip = chart.tooltip;
+    tip.replaceChildren();
+    tip.appendChild(el("div", "tt-time", berlinMinutes(bucket.t + meta.step / 2) + " Uhr"));
+    meta.series.forEach(function (s) {
+      var row = el("div", "tt-row");
+      row.appendChild(el("span", "tt-label", s.label));
+      var v = bucket[s.key];
+      row.appendChild(el("span", "tt-val",
+        typeof v === "number" && isFinite(v) ? fmt(v, 1) + " " + s.unit : "–"));
+      tip.appendChild(row);
+    });
+    tip.hidden = false;
+
+    var wrapRect = chart.wrap.getBoundingClientRect();
+    var pixelX = (cx / meta.width) * rect.width + (rect.left - wrapRect.left);
+    var half = tip.offsetWidth / 2;
+    var leftPx = Math.min(Math.max(pixelX, half + 2), Math.max(half + 2, wrapRect.width - half - 2));
+    tip.style.left = leftPx + "px";
+    tip.style.top = "4px";
+  }
+
+  function setupChart(id, wrapId) {
+    var svg = document.getElementById(id);
+    var wrap = document.getElementById(wrapId);
+    var chart = { svg: svg, wrap: wrap, tooltip: wrap.querySelector(".tooltip") };
+    charts.push(chart);
+    svg.addEventListener("pointerdown", function (e) { showChartAt(chart, e.clientX); });
+    svg.addEventListener("pointermove", function (e) { showChartAt(chart, e.clientX); });
+    svg.addEventListener("pointerleave", function (e) {
+      if (e.pointerType !== "touch") hideChart(chart);
+    });
+    svg.addEventListener("pointercancel", function () { hideChart(chart); });
+  }
+
+  function drawAllCharts() {
+    if (!currentData) return;
+    drawChart(charts[0], [{ key: "wall_w", label: "Steckdose", unit: "W", cls: "s-wall" }],
+      "W", null, currentData);
+    drawChart(charts[1], [
+      { key: "cpu_pct", label: "CPU", unit: "%", cls: "s-cpu" },
+      { key: "gpu_pct", label: "GPU", unit: "%", cls: "s-gpu" }
+    ], "%", 100, currentData);
+  }
+
+  function renderData(data) {
+    currentData = data;
+    setPressed(data.hours);
+    setText("price-note", "Strompreis: " + fmt(data.price, 3) + " €/kWh");
+    renderNow(data);
+    renderTiles(data);
+    renderSmall(data.latest ? data.latest.sample : null);
+    renderStates(data.states);
+    renderProcesses(data.processes);
+    drawAllCharts();
+  }
+
+  async function loadData() {
+    if (loading) return;
+    loading = true;
+    try {
+      while (true) {
+        var hours = currentHours;
+        var seq = ++loadSeq;
+        try {
+          var res = await fetch("/api/data?hours=" + encodeURIComponent(String(hours)), { cache: "no-store" });
+          if (!res.ok) throw new Error("status " + res.status);
+          var data = await res.json();
+          if (seq === loadSeq) {
+            loadError.hidden = true;
+            renderData(data);
+          }
+        } catch (err) {
+          if (seq === loadSeq) {
+            loadError.textContent = "Daten konnten nicht geladen werden.";
+            loadError.hidden = false;
+          }
+        }
+        if (currentHours === hours) break;
+      }
+    } finally {
+      loading = false;
+    }
+  }
+
+  var loadSeq = 0;
+
+  Array.prototype.forEach.call(document.querySelectorAll(".periods button"), function (btn) {
+    btn.addEventListener("click", function () {
+      var hours = parseInt(btn.dataset.hours, 10);
+      if (!hours) return;
+      currentHours = hours;
+      setPressed(hours);
+      loadData();
+    });
+  });
+
+  setupChart("chart-wall", "chart-wall-wrap");
+  setupChart("chart-load", "chart-load-wrap");
+
+  var resizeTimer = null;
+  window.addEventListener("resize", function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(drawAllCharts, 120);
+  });
+
+  setInterval(function () {
+    if (document.visibilityState === "visible") loadData();
+  }, 30000);
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible") loadData();
+  });
+
+  loadData();
+})();
+</script>
+</body>
+</html>
