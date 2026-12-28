@@ -1,0 +1,22 @@
+[Unit]
+Description=Read wall power from the Anker smart plug (read only)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+DynamicUser=true
+LoadCredential=anker-email:/etc/power-logger/anker-email
+LoadCredential=anker-password:/etc/power-logger/anker-password
+Environment="PLUG_NAME=SP AI PC" ANKER_COUNTRY=DE TMPDIR=/var/lib/anker-plug
+ExecStart=/opt/power-logger/venv/bin/python /opt/power-logger/anker_plug.py
+RuntimeDirectory=anker-plug
+StateDirectory=anker-plug
+StateDirectoryMode=0700
+Restart=always
+# slow retries, so that a wrong password does not lock the account
+RestartSec=300
+ProtectHome=true
+ProtectSystem=strict
+
+[Install]
+WantedBy=multi-user.target
