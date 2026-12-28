@@ -22,6 +22,10 @@
     --wall: #1a5fb4;
     --cpu: #a8500a;
     --gpu: #1c7449;
+    --ram: #6f42c1;
+    --vram: #c02678;
+    --disk: #8a5a00;
+    --net: #0e7490;
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -40,6 +44,10 @@
       --wall: #7fb2ff;
       --cpu: #ffb86b;
       --gpu: #6fd08c;
+      --ram: #c0a0ff;
+      --vram: #ff85c0;
+      --disk: #f0c05a;
+      --net: #5cd6f0;
     }
   }
   * { box-sizing: border-box; }
@@ -92,7 +100,7 @@
 
   .periods {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 6px;
     margin-top: 12px;
   }
@@ -145,6 +153,10 @@
   .sw-cpu { background: var(--cpu); }
   .sw-gpu { background: var(--gpu); }
   .sw-wall { background: var(--wall); }
+  .sw-ram { background: var(--ram); }
+  .sw-vram { background: var(--vram); }
+  .sw-disk { background: var(--disk); }
+  .sw-net { background: var(--net); }
   .chart-wrap { position: relative; width: 100%; }
   svg.chart {
     display: block;
@@ -163,9 +175,17 @@
   .chart .line.s-wall { stroke: var(--wall); }
   .chart .line.s-cpu { stroke: var(--cpu); }
   .chart .line.s-gpu { stroke: var(--gpu); }
+  .chart .line.s-ram { stroke: var(--ram); }
+  .chart .line.s-vram { stroke: var(--vram); }
+  .chart .line.s-disk { stroke: var(--disk); }
+  .chart .line.s-net { stroke: var(--net); }
   .chart .pt.s-wall, .chart .hover-dot.s-wall { fill: var(--wall); }
   .chart .pt.s-cpu, .chart .hover-dot.s-cpu { fill: var(--cpu); }
   .chart .pt.s-gpu, .chart .hover-dot.s-gpu { fill: var(--gpu); }
+  .chart .pt.s-ram, .chart .hover-dot.s-ram { fill: var(--ram); }
+  .chart .pt.s-vram, .chart .hover-dot.s-vram { fill: var(--vram); }
+  .chart .pt.s-disk, .chart .hover-dot.s-disk { fill: var(--disk); }
+  .chart .pt.s-net, .chart .hover-dot.s-net { fill: var(--net); }
   .chart .cross { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
   .tooltip {
     position: absolute;
@@ -217,10 +237,11 @@
   }
   .data-table th { color: var(--muted); font-weight: 600; font-size: 0.76rem; }
   .data-table th:first-child, .data-table td:first-child { text-align: left; }
-  .states-table .c1 { width: 40%; }
-  .states-table .c2 { width: 18%; }
-  .states-table .c3 { width: 21%; }
-  .states-table .c4 { width: 21%; }
+  .states-table .c1 { width: 32%; }
+  .states-table .c2 { width: 14%; }
+  .states-table .c3 { width: 18%; }
+  .states-table .c4 { width: 18%; }
+  .states-table .c5 { width: 18%; }
   .processes-table .c1 { width: 32%; }
   .processes-table .c2 { width: 30%; }
   .processes-table .c3 { width: 19%; }
@@ -229,6 +250,9 @@
 
   .foot { margin-top: 18px; color: var(--muted); font-size: 0.78rem; }
 
+  @media (min-width: 600px) {
+    .periods { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  }
   @media (min-width: 640px) {
     .page { padding: 22px 20px 44px; }
     .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -255,6 +279,7 @@
     <button type="button" data-hours="1" aria-pressed="false">1 Std</button>
     <button type="button" data-hours="6" aria-pressed="false">6 Std</button>
     <button type="button" data-hours="24" aria-pressed="true">24 Std</button>
+    <button type="button" data-hours="72" aria-pressed="false">3 Tage</button>
     <button type="button" data-hours="168" aria-pressed="false">7 Tage</button>
     <button type="button" data-hours="720" aria-pressed="false">30 Tage</button>
   </nav>
@@ -302,14 +327,42 @@
     <p class="chart-note">Zeit in Europe/Berlin</p>
   </section>
 
+  <section class="chart-card">
+    <h2>Arbeitsspeicher &amp; GPU-VRAM <span class="h-unit">(GB)</span></h2>
+    <div class="legend">
+      <span class="leg"><i class="sw sw-ram"></i>RAM</span>
+      <span class="leg"><i class="sw sw-vram"></i>GPU-VRAM</span>
+    </div>
+    <div class="chart-wrap" id="chart-mem-wrap">
+      <svg id="chart-mem" class="chart" role="img" aria-label="RAM und GPU-VRAM in Gigabyte"></svg>
+      <div class="tooltip" hidden></div>
+    </div>
+    <p class="chart-note">Zeit in Europe/Berlin</p>
+  </section>
+
+  <section class="chart-card">
+    <h2>Festplatte &amp; Netzwerk <span class="h-unit">(<span id="chart-io-unit">kB/s</span>)</span></h2>
+    <div class="legend">
+      <span class="leg"><i class="sw sw-disk"></i>Festplatte</span>
+      <span class="leg"><i class="sw sw-net"></i>Netzwerk</span>
+    </div>
+    <div class="chart-wrap" id="chart-io-wrap">
+      <svg id="chart-io" class="chart" role="img" aria-label="Festplatte und Netzwerk"></svg>
+      <div class="tooltip" hidden></div>
+    </div>
+    <p class="chart-note">Zeit in Europe/Berlin</p>
+  </section>
+
   <section>
     <h2>Weitere Werte</h2>
     <dl class="kv">
       <div><dt>RAM</dt><dd id="val-ram">–</dd></div>
+      <div><dt>GPU-VRAM</dt><dd id="val-vram">–</dd></div>
       <div><dt>CPU-Temperatur</dt><dd id="val-cputemp">–</dd></div>
       <div><dt>GPU-Temperatur</dt><dd id="val-gputemp">–</dd></div>
       <div><dt>CPU-Leistung</dt><dd id="val-cpuw">–</dd></div>
       <div><dt>GPU-Leistung</dt><dd id="val-gpuw">–</dd></div>
+      <div><dt>Festplatte</dt><dd id="val-disk">–</dd></div>
       <div><dt>Netzwerk</dt><dd id="val-net">–</dd></div>
       <div class="wide"><dt>Geladenes Modell</dt><dd id="val-model">–</dd></div>
     </dl>
@@ -319,9 +372,9 @@
     <h2>Nach Zustand</h2>
     <div class="table-wrap">
       <table class="data-table states-table">
-        <colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"></colgroup>
+        <colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"></colgroup>
         <thead>
-          <tr><th scope="col">Zustand</th><th scope="col">Stunden</th><th scope="col">Ø Leistung (W)</th><th scope="col">€/Monat, wenn dauerhaft</th></tr>
+          <tr><th scope="col">Zustand</th><th scope="col">Std</th><th scope="col">Ø Wand (W)</th><th scope="col">Rest (W)</th><th scope="col">€/Monat</th></tr>
         </thead>
         <tbody id="states-body"></tbody>
       </table>
@@ -349,7 +402,7 @@
   "use strict";
 
   var SVG_NS = "http://www.w3.org/2000/svg";
-  var PERIOD_LABELS = { 1: "1 Std", 6: "6 Std", 24: "24 Std", 168: "7 Tage", 720: "30 Tage" };
+  var PERIOD_LABELS = { 1: "1 Std", 6: "6 Std", 24: "24 Std", 72: "3 Tage", 168: "7 Tage", 720: "30 Tage" };
   var STATE_DE = {
     "GPU working": "GPU arbeitet",
     "CPU working": "CPU arbeitet",
@@ -480,9 +533,14 @@
     setText("tile-cost", fmt(s.cost_eur, 2));
   }
 
+  function fmtRate(kbs) {
+    if (typeof kbs !== "number" || !isFinite(kbs)) return "–";
+    return kbs >= 1024 ? fmt(kbs / 1024, 1) + " MB/s" : fmt(kbs, 1) + " kB/s";
+  }
+
   function renderSmall(sample) {
     if (!sample) {
-      ["val-ram", "val-cputemp", "val-gputemp", "val-cpuw", "val-gpuw", "val-net", "val-model"]
+      ["val-ram", "val-vram", "val-cputemp", "val-gputemp", "val-cpuw", "val-gpuw", "val-disk", "val-net", "val-model"]
         .forEach(function (id) { setText(id, "–"); });
       return;
     }
@@ -493,15 +551,26 @@
     } else {
       setText("val-ram", fmt(sample.ram_used_mb, 0) + " MB");
     }
+    if (sample.gpu_mem_mb == null) {
+      setText("val-vram", "–");
+    } else if (sample.gpu_mem_mb >= 1024) {
+      setText("val-vram", fmt(sample.gpu_mem_mb / 1024, 1) + " GB");
+    } else {
+      setText("val-vram", fmt(sample.gpu_mem_mb, 0) + " MB");
+    }
     setText("val-cputemp", sample.cpu_temp == null ? "–" : fmt(sample.cpu_temp, 1) + " °C");
     setText("val-gputemp", sample.gpu_temp == null ? "–" : fmt(sample.gpu_temp, 1) + " °C");
     setText("val-cpuw", sample.cpu_w == null ? "–" : fmt(sample.cpu_w, 1) + " W");
     setText("val-gpuw", sample.gpu_w == null ? "–" : fmt(sample.gpu_w, 1) + " W");
+    if (sample.disk_read_kbs == null && sample.disk_write_kbs == null) {
+      setText("val-disk", "–");
+    } else {
+      setText("val-disk", fmtRate((sample.disk_read_kbs || 0) + (sample.disk_write_kbs || 0)));
+    }
     if (sample.net_rx_kbs == null && sample.net_tx_kbs == null) {
       setText("val-net", "–");
     } else {
-      var net = (sample.net_rx_kbs || 0) + (sample.net_tx_kbs || 0);
-      setText("val-net", fmt(net, 1) + " kB/s");
+      setText("val-net", fmtRate((sample.net_rx_kbs || 0) + (sample.net_tx_kbs || 0)));
     }
     setText("val-model", sample.model ? String(sample.model) : "–");
   }
@@ -520,7 +589,7 @@
     statesBody.replaceChildren();
     var entries = states ? Object.keys(states).map(function (k) { return [k, states[k]]; }) : [];
     if (!entries.length) {
-      addEmptyRow(statesBody, 4, "Keine Daten im Zeitraum.");
+      addEmptyRow(statesBody, 5, "Keine Daten im Zeitraum.");
       return;
     }
     entries.forEach(function (entry) {
@@ -531,6 +600,7 @@
       tr.appendChild(el("td", "", name));
       tr.appendChild(el("td", "", fmt(info.hours, 2)));
       tr.appendChild(el("td", "", fmt(info.avg_wall_w, 1)));
+      tr.appendChild(el("td", "", fmt(info.avg_rest_w, 1)));
       tr.appendChild(el("td", "", fmt(info.eur_per_month, 2)));
       statesBody.appendChild(tr);
     });
@@ -552,7 +622,7 @@
     });
   }
 
-  function drawChart(chart, series, unit, fixedMax, data) {
+  function drawChart(chart, series, unit, fixedMax, data, floorMax) {
     var svg = chart.svg;
     svg.replaceChildren();
     if (!data || !data.buckets || !data.buckets.length) {
@@ -587,7 +657,8 @@
         }
       });
     });
-    var yMax = fixedMax || (anyValue ? niceMax(Math.max(dataMax * 1.05, 10)) : 100);
+    var minCeiling = floorMax == null ? 10 : floorMax;
+    var yMax = fixedMax || (anyValue ? niceMax(Math.max(dataMax * 1.05, minCeiling)) : 100);
     var yOf = function (v) { return top + plotH - (v / yMax) * plotH; };
 
     // Horizontal grid and y labels. The y axis always starts at 0.
@@ -750,11 +821,45 @@
   function drawAllCharts() {
     if (!currentData) return;
     drawChart(charts[0], [{ key: "wall_w", label: "Steckdose", unit: "W", cls: "s-wall" }],
-      "W", null, currentData);
+      "W", null, currentData, 10);
     drawChart(charts[1], [
       { key: "cpu_pct", label: "CPU", unit: "%", cls: "s-cpu" },
       { key: "gpu_pct", label: "GPU", unit: "%", cls: "s-gpu" }
-    ], "%", 100, currentData);
+    ], "%", 100, currentData, 100);
+
+    var rawBuckets = currentData.buckets || [];
+    var memBuckets = rawBuckets.map(function (b) {
+      return {
+        t: b.t,
+        ram_gb: typeof b.ram_used_mb === "number" ? b.ram_used_mb / 1024 : null,
+        vram_gb: typeof b.gpu_mem_mb === "number" ? b.gpu_mem_mb / 1024 : null
+      };
+    });
+    drawChart(charts[2], [
+      { key: "ram_gb", label: "RAM", unit: "GB", cls: "s-ram" },
+      { key: "vram_gb", label: "GPU-VRAM", unit: "GB", cls: "s-vram" }
+    ], "GB", null, { hours: currentData.hours, bucket_seconds: currentData.bucket_seconds, buckets: memBuckets }, 4);
+
+    var maxIo = 0;
+    rawBuckets.forEach(function (b) {
+      if (typeof b.disk_kbs === "number" && b.disk_kbs > maxIo) maxIo = b.disk_kbs;
+      if (typeof b.net_kbs === "number" && b.net_kbs > maxIo) maxIo = b.net_kbs;
+    });
+    var useMb = maxIo >= 2048;
+    var ioDiv = useMb ? 1024 : 1;
+    var ioUnit = useMb ? "MB/s" : "kB/s";
+    setText("chart-io-unit", ioUnit);
+    var ioBuckets = rawBuckets.map(function (b) {
+      return {
+        t: b.t,
+        disk_io: typeof b.disk_kbs === "number" ? b.disk_kbs / ioDiv : null,
+        net_io: typeof b.net_kbs === "number" ? b.net_kbs / ioDiv : null
+      };
+    });
+    drawChart(charts[3], [
+      { key: "disk_io", label: "Festplatte", unit: ioUnit, cls: "s-disk" },
+      { key: "net_io", label: "Netzwerk", unit: ioUnit, cls: "s-net" }
+    ], ioUnit, null, { hours: currentData.hours, bucket_seconds: currentData.bucket_seconds, buckets: ioBuckets }, useMb ? 1 : 10);
   }
 
   function renderData(data) {
@@ -811,6 +916,8 @@
 
   setupChart("chart-wall", "chart-wall-wrap");
   setupChart("chart-load", "chart-load-wrap");
+  setupChart("chart-mem", "chart-mem-wrap");
+  setupChart("chart-io", "chart-io-wrap");
 
   var resizeTimer = null;
   window.addEventListener("resize", function () {

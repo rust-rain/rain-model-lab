@@ -21,10 +21,10 @@ PORT = int(os.environ.get("DASHBOARD_PORT", "8780"))
 PRICE = float(os.environ.get("ELECTRICITY_PRICE", "0.35"))
 HTML_PATH = Path(__file__).with_name("dashboard.html")
 
-VALID_HOURS = (1, 6, 24, 168, 720)
+VALID_HOURS = (1, 6, 24, 72, 168, 720)
 # Equal-width buckets, at most about 300 per chart, chosen so that the 30 s plug
 # interval still puts readings into most buckets for the short periods.
-BUCKET_STEPS = {1: 60, 6: 120, 24: 300, 168: 3600, 720: 10800}
+BUCKET_STEPS = {1: 60, 6: 120, 24: 300, 72: 900, 168: 3600, 720: 10800}
 MAX_GAP = 120           # seconds; longer interval between plug readings is a gap
 PLUG_JOIN = 30          # seconds; same join radius as power_logger.summarize
 TOP_PROCESSES = 8
@@ -89,6 +89,8 @@ def build_data(db, now, hours, price):
             "cpu_pct": None,
             "gpu_pct": None,
             "ram_used_mb": None,
+            "gpu_mem_mb": None,
+            "disk_kbs": None,
             "net_kbs": None,
         }
         for i in range(count)
@@ -97,7 +99,9 @@ def build_data(db, now, hours, price):
     # System samples, aggregated per bucket in SQL.
     for row in db.execute(
             "SELECT MIN((ts - ?) / ?, ? - 1) AS b, AVG(cpu_w), AVG(gpu_w), "
-            "AVG(cpu_pct), AVG(gpu_pct), AVG(ram_used_mb), "
+            "AVG(cpu_pct), AVG(gpu_pct), AVG(ram_used_mb), AVG(gpu_mem_mb), "
+            "AVG(CASE WHEN disk_read_kbs IS NULL AND disk_write_kbs IS NULL THEN NULL "
+            "ELSE COALESCE(disk_read_kbs, 0) + COALESCE(disk_write_kbs, 0) END), "
             "AVG(CASE WHEN net_rx_kbs IS NULL AND net_tx_kbs IS NULL THEN NULL "
             "ELSE COALESCE(net_rx_kbs, 0) + COALESCE(net_tx_kbs, 0) END) "
             "FROM sample WHERE ts >= ? AND ts <= ? GROUP BY b",
@@ -110,7 +114,9 @@ def build_data(db, now, hours, price):
             bucket["cpu_pct"] = _round(row[3])
             bucket["gpu_pct"] = _round(row[4])
             bucket["ram_used_mb"] = _round(row[5], 1)
-            bucket["net_kbs"] = _round(row[6])
+            bucket["gpu_mem_mb"] = _round(row[6], 1)
+            bucket["disk_kbs"] = _round(row[7])
+            bucket["net_kbs"] = _round(row[8])
 
     # Wall power: plug readings only.
     for row in db.execute(
@@ -161,15 +167,19 @@ def build_data(db, now, hours, price):
     # system sample (within 30 s) like power_logger.summarize does.
     times, states = [], []
     counts = {}
+    comp_sum, comp_n = {}, {}
     state_of = pl.state_of
-    for ts, gpu_pct, cpu_pct, model in db.execute(
-            "SELECT ts, gpu_pct, cpu_pct, model FROM sample "
+    for ts, gpu_pct, cpu_pct, model, cpu_w, gpu_w in db.execute(
+            "SELECT ts, gpu_pct, cpu_pct, model, cpu_w, gpu_w FROM sample "
             "WHERE ts >= ? AND ts <= ? ORDER BY ts",
             (start, now_int)):
         state = state_of(gpu_pct, cpu_pct, model)
         times.append(ts)
         states.append(state)
         counts[state] = counts.get(state, 0) + 1
+        if cpu_w is not None and gpu_w is not None:
+            comp_sum[state] = comp_sum.get(state, 0.0) + cpu_w + gpu_w
+            comp_n[state] = comp_n.get(state, 0) + 1
 
     wall_sum, wall_n = {}, {}
     if times:
@@ -192,9 +202,13 @@ def build_data(db, now, hours, price):
     state_rows = {}
     for state, n in counts.items():
         avg = wall_sum[state] / wall_n[state] if wall_n.get(state) else None
+        comp_avg = comp_sum[state] / comp_n[state] if comp_n.get(state) else None
+        rest_avg = (avg - comp_avg) if (avg is not None and comp_avg is not None) else None
         state_rows[state] = {
             "hours": _round(n * pl.INTERVAL / 3600, 4),
             "avg_wall_w": _round(avg),
+            "avg_cpu_gpu_w": _round(comp_avg),
+            "avg_rest_w": _round(rest_avg),
             "eur_per_month": _round(pl.eur_per_month(avg, price), 2)
             if avg is not None else None,
         }
@@ -291,7 +305,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 hours = parse_hours(parsed.query)
             except ValueError:
                 self._send(400, json.dumps(
-                    {"error": "Ungültiger Zeitraum. Erlaubt: 1, 6, 24, 168, 720."},
+                    {"error": "Ungültiger Zeitraum. Erlaubt: 1, 6, 24, 72, 168, 720."},
                     ensure_ascii=False), "application/json; charset=utf-8")
                 return
             try:
