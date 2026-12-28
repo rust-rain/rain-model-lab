@@ -74,6 +74,13 @@ class Report(unittest.TestCase):
         self.assertEqual(pl.summarize(db, 0), {"idle, model loaded": (1, 30, 1, 50),
                                                "GPU working": (1, 180, 1, 250)})
 
+    def test_missing_sensor_is_not_zero_watts(self):
+        db = pl.connect(":memory:")
+        rows = [(1, 20, 100, 90, 1), (2, None, 100, 90, 1), (3, None, None, None, 1)]
+        db.executemany("INSERT INTO sample (ts, cpu_w, gpu_w, gpu_pct, cpu_pct) VALUES (?,?,?,?,?)", rows)
+        self.assertEqual(pl.summarize(db, 0), {"GPU working": (2, 120, 0, None),
+                                               "unknown load": (1, None, 0, None)})
+
 
 if __name__ == "__main__":
     unittest.main()

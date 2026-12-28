@@ -295,15 +295,20 @@ def eur_per_month(watts, price):
 
 
 def state_of(gpu_pct, cpu_pct, model):
-    if (gpu_pct or 0) >= 20:
+    if gpu_pct is not None and gpu_pct >= 20:
         return "GPU working"
-    if (cpu_pct or 0) >= 15:
+    if cpu_pct is not None and cpu_pct >= 15:
         return "CPU working"
+    if gpu_pct is None or cpu_pct is None:
+        return "unknown load"
     return "idle, model loaded" if model else "idle, no model"
 
 
 def summarize(db, since):
-    """Per state: samples, CPU+GPU watts, wall readings within 30 s of a sample, wall watts."""
+    """Per state: samples, CPU+GPU watts, wall readings within 30 s of a sample, wall watts.
+
+    CPU+GPU watts average only samples where both sensors answered; None if there are none.
+    """
     groups, times, states = {}, [], []
     for ts, cpu_w, gpu_w, gpu_pct, cpu_pct, model in db.execute(
             "SELECT ts, cpu_w, gpu_w, gpu_pct, cpu_pct, model FROM sample WHERE ts >= ? ORDER BY ts",
@@ -311,7 +316,10 @@ def summarize(db, since):
         state = state_of(gpu_pct, cpu_pct, model)
         times.append(ts)
         states.append(state)
-        groups.setdefault(state, {"parts": [], "wall": []})["parts"].append((cpu_w or 0) + (gpu_w or 0))
+        group = groups.setdefault(state, {"n": 0, "parts": [], "wall": []})
+        group["n"] += 1
+        if cpu_w is not None and gpu_w is not None:
+            group["parts"].append(cpu_w + gpu_w)
     for ts, watts in db.execute("SELECT ts, watts FROM wall WHERE ts >= ?", (since,)):
         at = bisect.bisect(times, ts)
         near = min(range(max(0, at - 1), min(len(times), at + 1)),
@@ -319,7 +327,7 @@ def summarize(db, since):
         if near is not None and abs(times[near] - ts) <= 30:
             groups[states[near]]["wall"].append(watts)
     mean = lambda xs: sum(xs) / len(xs) if xs else None
-    return {k: (len(g["parts"]), mean(g["parts"]), len(g["wall"]), mean(g["wall"]))
+    return {k: (g["n"], mean(g["parts"]), len(g["wall"]), mean(g["wall"]))
             for k, g in groups.items()}
 
 
@@ -329,9 +337,10 @@ def report(hours, price):
           f"now {datetime.now(BERLIN):%Y-%m-%d %H:%M} Europe/Berlin")
     print(f"{'state':20}{'hours':>7}{'CPU+GPU W':>11}{'wall n':>8}{'wall W':>8}{'EUR/month':>11}")
     for state, (n, parts, wall_n, wall) in sorted(summarize(db, since).items()):
-        cost = f"{eur_per_month(wall, price):11.2f}" if wall is not None else f"{'-':>11}"
-        print(f"{state:20}{n * INTERVAL / 3600:7.2f}{parts or 0:11.1f}{wall_n:8d}"
-              f"{wall if wall is not None else 0:8.1f}{cost}")
+        cost = eur_per_month(wall, price) if wall is not None else None
+        show = lambda value, width, digits: f"{'-':>{width}}" if value is None else f"{value:{width}.{digits}f}"
+        print(f"{state:20}{n * INTERVAL / 3600:7.2f}{show(parts, 11, 1)}{wall_n:8d}"
+              f"{show(wall, 8, 1)}{show(cost, 11, 2)}")
     print("EUR/month assumes the machine stays in that state all month.")
 
 
