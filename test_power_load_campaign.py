@@ -305,6 +305,30 @@ class ReviewRegressionTest(unittest.TestCase):
         self.assertGreaterEqual(res["end_ts"], 170)
         self.assertLess(res["end_ts"], clock[0] - 10)
 
+    def test_cooldown_sleep_completes_even_when_gpu_stays_hot(self):
+        class HotNvml:
+            def gpu_temp_c(self):
+                return 88.0
+
+        now = [0.0]
+
+        def fake_mono():
+            return now[0]
+
+        def fake_sleep(dt):
+            now[0] += dt
+
+        with (
+            mock.patch.object(load_campaign.gpu_load, "read_cpu_temp_c", return_value=60.0),
+            mock.patch.object(load_campaign.time, "monotonic", side_effect=fake_mono),
+            mock.patch.object(load_campaign.time, "sleep", side_effect=fake_sleep),
+        ):
+            res = load_campaign._sleep_monitored(300.0, [], HotNvml(), check_thermal=False)
+
+        self.assertGreaterEqual(now[0], 300.0)
+        self.assertIsNone(res["aborted_reason"])
+        self.assertEqual(res["max_gpu_temp"], 88.0)
+
 
 if __name__ == "__main__":
     unittest.main()

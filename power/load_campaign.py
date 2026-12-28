@@ -287,9 +287,14 @@ def restore_ollama() -> None:
     _run_cmd(["systemctl", "start", "ollama-keep-primary.timer"])
 
 
-def _sleep_monitored(seconds: float, stop: list[bool], nvml: gpu_load.NvmlTempReader) -> dict:
+def _sleep_monitored(
+    seconds: float,
+    stop: list[bool],
+    nvml: gpu_load.NvmlTempReader,
+    check_thermal: bool = True,
+) -> dict:
     t0 = time.monotonic()
-    watchdog = gpu_load.ThermalWatchdog()
+    watchdog = gpu_load.ThermalWatchdog() if check_thermal else None
     max_gpu: float | None = None
     max_cpu: float | None = None
     aborted: str | None = None
@@ -300,10 +305,11 @@ def _sleep_monitored(seconds: float, stop: list[bool], nvml: gpu_load.NvmlTempRe
             max_gpu = gt
         if ct is not None and (max_cpu is None or ct > max_cpu):
             max_cpu = ct
-        reason = watchdog.update(time.monotonic(), gt, ct)
-        if reason:
-            aborted = reason
-            break
+        if watchdog is not None:
+            reason = watchdog.update(time.monotonic(), gt, ct)
+            if reason:
+                aborted = reason
+                break
         remaining = seconds - (time.monotonic() - t0)
         time.sleep(min(5.0, max(0.0, remaining)))
     if stop and not aborted:
@@ -648,8 +654,10 @@ def run_campaign(mode: str, out_dir: Path, db_path: str) -> int:
                     if not ollama_stopped:
                         stop_ollama()
                         ollama_stopped = True
-                if kind == "idle_no_ollama" or kind == "cooldown":
-                    result = _sleep_monitored(dur, stop, nvml)
+                if kind == "idle_no_ollama":
+                    result = _sleep_monitored(dur, stop, nvml, check_thermal=True)
+                elif kind == "cooldown":
+                    result = _sleep_monitored(dur, stop, nvml, check_thermal=False)
                 elif kind == "idle_ollama":
                     start_ollama()
                     ollama_stopped = False
@@ -682,7 +690,7 @@ def run_campaign(mode: str, out_dir: Path, db_path: str) -> int:
                 elif kind == "restore_cooldown":
                     restore_ollama()
                     ollama_stopped = False
-                    result = _sleep_monitored(dur, stop, nvml)
+                    result = _sleep_monitored(dur, stop, nvml, check_thermal=False)
                 else:
                     result = {"aborted_reason": f"unknown_kind:{kind}"}
 
@@ -714,7 +722,19 @@ def run_campaign(mode: str, out_dir: Path, db_path: str) -> int:
 
                 if status == "thermal_abort" and not stop:
                     print(f"[{name}] thermal cooldown {int(abort_cooldown_s)}s", flush=True)
-                    _sleep_monitored(abort_cooldown_s, stop, nvml)
+                    _sleep_monitored(abort_cooldown_s, stop, nvml, check_thermal=False)
+                    if not stop:
+                        post_gpu = nvml.gpu_temp_c()
+                        post_cpu = gpu_load.read_cpu_temp_c()
+                        if (post_gpu is not None and post_gpu >= gpu_load.GPU_TEMP_LIMIT_C) or (
+                            post_cpu is not None and post_cpu >= gpu_load.CPU_TEMP_LIMIT_C
+                        ):
+                            print(
+                                f"[{name}] still overheated after cooldown "
+                                f"(gpu={post_gpu}C cpu={post_cpu}C); stopping campaign safely",
+                                flush=True,
+                            )
+                            break
     finally:
         print("Restoring Ollama and ollama-keep-primary.timer...", flush=True)
         restore_ollama()
