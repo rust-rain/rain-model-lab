@@ -1,7 +1,9 @@
 import json
 import sys
+import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).parent / "power"))
 import gpu_load  # noqa: E402
@@ -198,6 +200,110 @@ class LoadReportTest(unittest.TestCase):
         self.assertIsNone(p["avg_cpu_w"])
         self.assertIsNone(p["avg_cpu_gpu_w"])
         self.assertIsNone(p["avg_rest_w"])
+
+    def test_residual_requires_paired_wall_and_component_within_30s(self):
+        db = pl.connect(":memory:")
+        self.addCleanup(db.close)
+        # Component sample at 1070, wall reading at 1190 -> 120 s apart, no pair!
+        add_sample(db, 1070, cpu_pct=5.0, cpu_w=20.0, gpu_pct=10, gpu_w=30.0)
+        db.execute("INSERT INTO wall VALUES (?, 'plug', ?)", (1190, 90.0))
+        report = load_report.build_report(
+            [{"name": "P_unpaired", "block": "F", "kind": "ollama_load",
+              "start_ts": 1000, "end_ts": 1200, "status": "ok", "errors": 2}],
+            db, settle_s=60)
+        p = report["phases"][0]
+        self.assertEqual(p["avg_wall_w"], 90.0)
+        self.assertEqual(p["avg_cpu_gpu_w"], 50.0)
+        self.assertEqual(p["rest_pair_n"], 0)
+        self.assertIsNone(p["avg_rest_w"])
+        self.assertEqual(p["errors"], 2)
+        md = load_report.render_markdown(report)
+        self.assertIn("errors=2", md)
+
+        # Add a second pair 20 s apart: wall=90, comp=60 -> residual=30
+        add_sample(db, 1170, cpu_pct=5.0, cpu_w=25.0, gpu_pct=10, gpu_w=35.0)
+        report2 = load_report.build_report(
+            [{"name": "P_paired", "block": "F", "kind": "ollama_load",
+              "start_ts": 1000, "end_ts": 1200, "status": "ok"}],
+            db, settle_s=60)
+        p2 = report2["phases"][0]
+        self.assertEqual(p2["rest_pair_n"], 1)
+        self.assertAlmostEqual(p2["avg_rest_w"], 30.0, places=2)
+
+
+class ReviewRegressionTest(unittest.TestCase):
+    def test_thermal_monitor_trips_async_and_calls_on_abort(self):
+        class FakeNvml:
+            def gpu_temp_c(self):
+                return 88.0
+
+        aborted = []
+        mon = load_campaign._ThermalMonitor(
+            FakeNvml(),
+            on_abort=lambda: aborted.append("tripped"),
+            interval_s=0.05,
+            gpu_limit_c=83.0,
+            cpu_limit_c=90.0,
+            hold_s=0.12,
+            read_cpu_temp=lambda: 50.0,
+        )
+        mon.start()
+        try:
+            # Simulate main thread blocked inside a synchronous HTTP call.
+            time.sleep(0.35)
+        finally:
+            mon.stop()
+        self.assertEqual(aborted, ["tripped"])
+        self.assertIn("gpu_temp", mon.aborted_reason or "")
+        self.assertEqual(mon.max_gpu_temp, 88.0)
+
+    def test_ollama_load_records_workload_only_bounds_and_fails_on_zero_success(self):
+        class CoolNvml:
+            def gpu_temp_c(self):
+                return 40.0
+
+        clock = [100.0]
+        events = []
+
+        def fake_time():
+            return clock[0]
+
+        def fake_load(_model, _ctx):
+            events.append("load")
+            clock[0] += 50.0
+
+        def fake_unload():
+            events.append("unload")
+            clock[0] += 20.0
+
+        def fake_http(_method, _path, _payload=None, timeout=60.0):
+            events.append("gen")
+            clock[0] += 10.0
+            raise OSError("boom")
+
+        phase = {
+            "name": "F_fail", "block": "F", "kind": "ollama_load",
+            "model": "m", "num_ctx": 1024, "interval_s": 0, "max_tokens": 16, "duration_s": 2,
+        }
+        with (
+            mock.patch.object(load_campaign, "start_ollama"),
+            mock.patch.object(load_campaign, "stop_ollama"),
+            mock.patch.object(load_campaign, "unload_all_models", side_effect=fake_unload),
+            mock.patch.object(load_campaign, "load_model", side_effect=fake_load),
+            mock.patch.object(load_campaign, "_http_json", side_effect=fake_http),
+            mock.patch.object(load_campaign.time, "time", side_effect=fake_time),
+            mock.patch.object(load_campaign.time, "monotonic", side_effect=fake_time),
+            mock.patch.object(load_campaign.time, "sleep"),
+        ):
+            res = load_campaign._run_ollama_load(phase, [], CoolNvml())
+
+        self.assertEqual(res["requests"], 0)
+        self.assertGreaterEqual(res["errors"], 1)
+        self.assertIn("no_successful_requests", res["aborted_reason"] or "")
+        # start_ts excludes initial unload (20) + load (50) => 170; end_ts excludes final unload!
+        self.assertEqual(res["start_ts"], 170)
+        self.assertGreaterEqual(res["end_ts"], 170)
+        self.assertLess(res["end_ts"], clock[0] - 10)
 
 
 if __name__ == "__main__":

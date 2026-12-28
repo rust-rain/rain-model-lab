@@ -116,14 +116,14 @@ def build_report(
         max_wall = max(wall_vals) if wall_vals else None
 
         # Only average complete CPU+GPU pairs so missing sensors are never counted as 0.
-        comp_vals = [r[2] + r[4] for r in samples if r[2] is not None and r[4] is not None]
-        avg_comp = _mean(comp_vals)
-        avg_rest = (avg_wall - avg_comp) if (avg_wall is not None and avg_comp is not None) else None
+        comp_samples = [(r[0], r[2] + r[4]) for r in samples if r[2] is not None and r[4] is not None]
+        avg_comp = _mean([cw for _, cw in comp_samples])
 
         def _col_mean(idx: int) -> float | None:
             return _mean([r[idx] for r in samples if r[idx] is not None])
 
-        # Also count plug readings near a valid sample for transparency.
+        # Time-join plug readings to the nearest complete CPU/GPU sample within PLUG_JOIN_S
+        # so residual power only compares contemporaneous measurements.
         sample_ts = [r[0] for r in samples]
         matched_wall_n = 0
         if sample_ts:
@@ -136,6 +136,23 @@ def build_report(
                     cand.append(sample_ts[at])
                 if any(abs(c - ts) <= PLUG_JOIN_S for c in cand):
                     matched_wall_n += 1
+
+        comp_ts = [c[0] for c in comp_samples]
+        rest_pairs: list[float] = []
+        if comp_ts:
+            for ts, watts in walls:
+                at = bisect.bisect_left(comp_ts, ts)
+                if at <= 0:
+                    near_idx = 0
+                elif at >= len(comp_ts):
+                    near_idx = len(comp_ts) - 1
+                elif ts - comp_ts[at - 1] <= comp_ts[at] - ts:
+                    near_idx = at - 1
+                else:
+                    near_idx = at
+                if abs(comp_ts[near_idx] - ts) <= PLUG_JOIN_S:
+                    rest_pairs.append(watts - comp_samples[near_idx][1])
+        avg_rest = _mean(rest_pairs)
 
         row = {
             "name": p["name"],
@@ -152,6 +169,7 @@ def build_report(
             "sample_n": len(samples),
             "wall_n": len(walls),
             "matched_wall_n": matched_wall_n,
+            "rest_pair_n": len(rest_pairs),
             "avg_wall_w": _round(avg_wall),
             "min_wall_w": _round(min_wall),
             "max_wall_w": _round(max_wall),
@@ -176,6 +194,7 @@ def build_report(
             "workers": p.get("workers"),
             "model": p.get("model"),
             "requests": p.get("requests"),
+            "errors": p.get("errors"),
         }
         phase_rows.append(row)
 
@@ -265,7 +284,12 @@ def render_markdown(report: dict) -> str:
             f"{r['avg_wall_w']:.1f} ({_fmt(r['min_wall_w'])}–{_fmt(r['max_wall_w'])})"
         )
         temp_str = f"{_fmt(r['avg_gpu_temp'], 0)}/{_fmt(r['avg_cpu_temp'], 0)}"
-        status_str = r["status"] if not r["aborted_reason"] else f"{r['status']} ({r['aborted_reason']})"
+        if r["aborted_reason"]:
+            status_str = f"{r['status']} ({r['aborted_reason']})"
+        elif r.get("errors"):
+            status_str = f"{r['status']} (errors={r['errors']})"
+        else:
+            status_str = r["status"]
         lines.append(
             f"| `{r['name']}` | {r['block']} | {status_str} | {r['wall_n']} | {wall_str} | "
             f"{_fmt(r['avg_cpu_w'])} | {_fmt(r['avg_gpu_w'])} | {_fmt(r['avg_rest_w'])} | "

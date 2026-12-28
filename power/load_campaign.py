@@ -13,6 +13,7 @@ import os
 import signal
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -404,6 +405,64 @@ def _run_combined(
     return res
 
 
+class _ThermalMonitor:
+    """Poll GPU/CPU temperatures on a background thread and trigger on_abort on trip."""
+
+    def __init__(
+        self,
+        nvml,
+        on_abort=None,
+        interval_s: float = 5.0,
+        gpu_limit_c: float = gpu_load.GPU_TEMP_LIMIT_C,
+        cpu_limit_c: float = gpu_load.CPU_TEMP_LIMIT_C,
+        hold_s: float = gpu_load.WATCHDOG_HOLD_S,
+        read_cpu_temp=gpu_load.read_cpu_temp_c,
+    ) -> None:
+        self._nvml = nvml
+        self._on_abort = on_abort
+        self._interval_s = interval_s
+        self._read_cpu_temp = read_cpu_temp
+        self._watchdog = gpu_load.ThermalWatchdog(
+            gpu_limit_c=gpu_limit_c, cpu_limit_c=cpu_limit_c, hold_s=hold_s
+        )
+        self._stop_evt = threading.Event()
+        self._lock = threading.Lock()
+        self._thread: threading.Thread | None = None
+        self.max_gpu_temp: float | None = None
+        self.max_cpu_temp: float | None = None
+        self.aborted_reason: str | None = None
+
+    def start(self) -> None:
+        self._thread = threading.Thread(target=self._loop, daemon=True)
+        self._thread.start()
+
+    def _loop(self) -> None:
+        while not self._stop_evt.is_set():
+            gt = self._nvml.gpu_temp_c()
+            ct = self._read_cpu_temp()
+            with self._lock:
+                if gt is not None and (self.max_gpu_temp is None or gt > self.max_gpu_temp):
+                    self.max_gpu_temp = gt
+                if ct is not None and (self.max_cpu_temp is None or ct > self.max_cpu_temp):
+                    self.max_cpu_temp = ct
+            reason = self._watchdog.update(time.monotonic(), gt, ct)
+            if reason:
+                with self._lock:
+                    self.aborted_reason = reason
+                if self._on_abort is not None:
+                    try:
+                        self._on_abort()
+                    except Exception as exc:
+                        print(f"thermal monitor on_abort warning: {exc}", flush=True)
+                break
+            self._stop_evt.wait(self._interval_s)
+
+    def stop(self) -> None:
+        self._stop_evt.set()
+        if self._thread is not None and self._thread is not threading.current_thread():
+            self._thread.join(timeout=10.0)
+
+
 def _run_ollama_load(phase: dict, stop: list[bool], nvml: gpu_load.NvmlTempReader) -> dict:
     model = phase["model"]
     num_ctx = phase["num_ctx"]
@@ -412,84 +471,90 @@ def _run_ollama_load(phase: dict, stop: list[bool], nvml: gpu_load.NvmlTempReade
     duration_s = float(phase["duration_s"])
 
     start_ollama()
-    unload_all_models()
-    load_model(model, num_ctx)
+    monitor = _ThermalMonitor(nvml, on_abort=stop_ollama, interval_s=5.0)
+    monitor.start()
 
-    t0 = time.monotonic()
-    watchdog = gpu_load.ThermalWatchdog()
-    max_gpu: float | None = None
-    max_cpu: float | None = None
-    aborted: str | None = None
     requests = 0
     errors = 0
+    workload_start_ts: int | None = None
+    workload_end_ts: int | None = None
+    aborted: str | None = None
 
     try:
-        while not stop and (time.monotonic() - t0) < duration_s:
-            req_t0 = time.monotonic()
-            prompt = SAMPLE_PROMPTS[requests % len(SAMPLE_PROMPTS)]
-            try:
-                _http_json(
-                    "POST",
-                    "/api/generate",
-                    {
-                        "model": model,
-                        "prompt": prompt,
-                        "stream": False,
-                        "keep_alive": -1,
-                        "options": {
-                            "num_ctx": num_ctx,
-                            "num_predict": max_tokens,
-                            "temperature": 0.2,
-                        },
-                    },
-                    timeout=300.0,
-                )
-                requests += 1
-            except (OSError, ValueError) as exc:
-                errors += 1
-                print(f"ollama request error ({model}): {exc}", flush=True)
-                time.sleep(2.0)
-
-            gt = nvml.gpu_temp_c()
-            ct = gpu_load.read_cpu_temp_c()
-            if gt is not None and (max_gpu is None or gt > max_gpu):
-                max_gpu = gt
-            if ct is not None and (max_cpu is None or ct > max_cpu):
-                max_cpu = ct
-            reason = watchdog.update(time.monotonic(), gt, ct)
-            if reason:
-                aborted = reason
-                break
-
-            if interval_s > 0 and not stop:
-                next_at = req_t0 + interval_s
-                deadline = min(next_at, t0 + duration_s)
-                while not stop and time.monotonic() < deadline:
-                    time.sleep(min(2.0, max(0.0, deadline - time.monotonic())))
-                    gt = nvml.gpu_temp_c()
-                    ct = gpu_load.read_cpu_temp_c()
-                    if gt is not None and (max_gpu is None or gt > max_gpu):
-                        max_gpu = gt
-                    if ct is not None and (max_cpu is None or ct > max_cpu):
-                        max_cpu = ct
-                    reason = watchdog.update(time.monotonic(), gt, ct)
-                    if reason:
-                        aborted = reason
-                        break
-                if aborted:
-                    break
-    finally:
         unload_all_models()
+        try:
+            load_model(model, num_ctx)
+        except (OSError, ValueError) as exc:
+            if monitor.aborted_reason:
+                aborted = monitor.aborted_reason
+            else:
+                aborted = f"model_load_error:{exc}"
+        else:
+            if monitor.aborted_reason:
+                aborted = monitor.aborted_reason
+            else:
+                t0 = time.monotonic()
+                workload_start_ts = int(time.time())
+                while not stop and not monitor.aborted_reason and (time.monotonic() - t0) < duration_s:
+                    req_t0 = time.monotonic()
+                    prompt = SAMPLE_PROMPTS[requests % len(SAMPLE_PROMPTS)]
+                    try:
+                        _http_json(
+                            "POST",
+                            "/api/generate",
+                            {
+                                "model": model,
+                                "prompt": prompt,
+                                "stream": False,
+                                "keep_alive": -1,
+                                "options": {
+                                    "num_ctx": num_ctx,
+                                    "num_predict": max_tokens,
+                                    "temperature": 0.2,
+                                },
+                            },
+                            timeout=300.0,
+                        )
+                        requests += 1
+                    except (OSError, ValueError) as exc:
+                        if monitor.aborted_reason:
+                            break
+                        errors += 1
+                        print(f"ollama request error ({model}): {exc}", flush=True)
+                        time.sleep(2.0)
 
-    if stop and not aborted:
+                    if monitor.aborted_reason:
+                        break
+
+                    if interval_s > 0 and not stop:
+                        next_at = req_t0 + interval_s
+                        deadline = min(next_at, t0 + duration_s)
+                        while not stop and not monitor.aborted_reason and time.monotonic() < deadline:
+                            time.sleep(min(2.0, max(0.0, deadline - time.monotonic())))
+                workload_end_ts = int(time.time())
+    finally:
+        monitor.stop()
+        if not monitor.aborted_reason:
+            unload_all_models()
+
+    if aborted is None:
+        aborted = monitor.aborted_reason
+    if aborted is None and stop:
         aborted = "stopped"
-    return {
-        "max_gpu_temp": max_gpu,
-        "max_cpu_temp": max_cpu,
+    elif aborted is None and requests == 0:
+        aborted = f"no_successful_requests(errors={errors})"
+
+    out = {
+        "max_gpu_temp": monitor.max_gpu_temp,
+        "max_cpu_temp": monitor.max_cpu_temp,
         "aborted_reason": aborted,
         "requests": requests,
         "errors": errors,
     }
+    if workload_start_ts is not None:
+        out["start_ts"] = workload_start_ts
+        out["end_ts"] = workload_end_ts if workload_end_ts is not None else int(time.time())
+    return out
 
 
 def _update_latest_symlink(out_dir: Path) -> None:
@@ -622,10 +687,14 @@ def run_campaign(mode: str, out_dir: Path, db_path: str) -> int:
                     result = {"aborted_reason": f"unknown_kind:{kind}"}
 
                 end_ts = int(time.time())
+                rec_start = result.pop("start_ts", start_ts)
+                rec_end = result.pop("end_ts", end_ts)
                 aborted_reason = result.get("aborted_reason")
                 if aborted_reason and "thermal_abort" in str(aborted_reason):
                     status = "thermal_abort"
                     skipped_blocks.add(block)
+                    if kind == "ollama_load":
+                        ollama_stopped = True
                 elif aborted_reason == "stopped":
                     status = "stopped"
                 elif aborted_reason:
@@ -633,7 +702,7 @@ def run_campaign(mode: str, out_dir: Path, db_path: str) -> int:
                 else:
                     status = "ok"
 
-                rec = {**phase, **result, "start_ts": start_ts, "end_ts": end_ts, "status": status}
+                rec = {**phase, **result, "start_ts": rec_start, "end_ts": rec_end, "status": status}
                 fh.write(json.dumps(rec) + "\n")
                 fh.flush()
                 os.fsync(fh.fileno())
