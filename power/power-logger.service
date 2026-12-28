@@ -1,0 +1,17 @@
+[Unit]
+Description=Log CPU, GPU, memory, network and processes to explain wall power
+After=network.target
+
+[Service]
+# root: the CPU energy counter is readable by root only
+ExecStart=/usr/bin/python3 /opt/power-logger/power_logger.py run
+StateDirectory=power-logger
+Restart=always
+RestartSec=10
+Nice=10
+ProtectSystem=strict
+ProtectHome=true
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target
